@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardio HUD — Tapis & Rameur (FTMS + YouTube)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono pour des chiffres parfaitement alignés -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #ff6b00;
+            --accent-rgb: 255, 107, 0;
+            --accent-soft: rgba(255, 107, 0, 0.16);
+            --accent-border: rgba(255, 107, 0, 0.45);
+        }
+
+        body.mode-rower {
+            --accent: #00d4ff;
+            --accent-rgb: 0, 212, 255;
+            --accent-soft: rgba(0, 212, 255, 0.16);
+            --accent-border: rgba(0, 212, 255, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0c10;
+            color: #f4f4f5;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Verre dépoli sombre */
+        .hud-glass {
+            background: rgba(10, 12, 16, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+        }
+
+        .accent-text {
+            color: var(--accent);
+        }
+
+        .accent-glow {
+            color: var(--accent);
+            text-shadow: 0 0 20px rgba(var(--accent-rgb), 0.42);
+        }
+
+        .accent-bg {
+            background-color: var(--accent);
+        }
+
+        .accent-chip {
+            background-color: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            color: var(--accent);
+        }
+
+        /* Fond épuré avec grille discrète pour le mode HUD Compact & écran d'accueil */
+        .bg-grid-sport {
+            background-color: #0a0c10;
+            background-image:
+                radial-gradient(circle at 20% 25%, rgba(var(--accent-rgb), 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 80% 75%, rgba(var(--accent-rgb), 0.08) 0%, transparent 45%),
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+        }
+
+        /* Transitions de la barre supérieure */
+        .bar-transition {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+        }
+        .bar-hidden-top {
+            transform: translateY(-135%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.25); }
+        }
+        .animate-pulse-dot {
+            animation: pulse-dot 1.8s infinite ease-in-out;
+        }
+
+        /* Scrollbar discrète si besoin */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative overflow-hidden mode-treadmill bg-grid-sport">
+
+    <!-- ========================================================== -->
+    <!-- 1. ÉCRAN D'ACCUEIL : SÉLECTEUR DE MODE (TAPIS OU RAMEUR)   -->
+    <!-- ========================================================== -->
+    <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-grid-sport">
+        <div class="w-full max-w-3xl hud-glass rounded-3xl p-6 sm:p-10 border border-white/15">
+            <div class="flex flex-col items-center text-center mb-8">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ff6b00] to-[#00d4ff] flex items-center justify-center shadow-xl mb-4">
+                    <svg class="w-8 h-8 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+                    CARDIO <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff6b00] to-[#00d4ff]">HUD</span>
+                </h1>
+                <p class="text-zinc-400 text-sm sm:text-base mt-2 max-w-xl">
+                    Choisissez votre machine pour lancer le tableau de bord plein écran avec YouTube, connexion Bluetooth FTMS et export Strava (.TCX).
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Carte Tapis de course -->
+                <button
+                    id="choose-treadmill"
+                    class="group text-left p-6 rounded-2xl bg-zinc-900/80 border border-[#ff6b00]/35 hover:border-[#ff6b00] hover:bg-[#ff6b00]/10 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-[#ff6b00]/20 border border-[#ff6b00]/40 flex items-center justify-center text-[#ff6b00]">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7a2 2 0 11-4 0 2 2 0 014 0zM9 20l2-5-2-2 1.5-3.5L14 11l3-1M7 15l-2 5m11-3l2 3M4 21h16"/>
+                            </svg>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ff6b00]/15 text-[#ff6b00] border border-[#ff6b00]/30">FTMS 0x2ACD</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white mb-1 group-hover:text-[#ff6b00] transition-colors">Tapis de course</h2>
+                    <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+                        Compatible Decathlon Domyos T520 & tapis FTMS. Vitesse, allure (/km), distance, inclinaison, temps & calories.
+                    </p>
+                    <div class="text-xs font-bold text-[#ff6b00] flex items-center gap-1.5">
+                        Lancer en mode Tapis
+                        <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                </button>
+
+                <!-- Carte Rameur -->
+                <button
+                    id="choose-rower"
+                    class="group text-left p-6 rounded-2xl bg-zinc-900/80 border border-[#00d4ff]/35 hover:border-[#00d4ff] hover:bg-[#00d4ff]/10 transition-all cursor-pointer">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-[#00d4ff]/20 border border-[#00d4ff]/40 flex items-center justify-center text-[#00d4ff]">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0M6 12l6-4 5 5M14 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                            </svg>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#00d4ff]/15 text-[#00d4ff] border border-[#00d4ff]/30">FTMS 0x2AD1</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white mb-1 group-hover:text-[#00d4ff] transition-colors">Rameur</h2>
+                    <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+                        Compatible rameurs FTMS (Concept2, Domyos, etc.). Allure (/500m), cadence (SPM), watts, distance (m), coups & calories.
+                    </p>
+                    <div class="text-xs font-bold text-[#00d4ff] flex items-center gap-1.5">
+                        Lancer en mode Rameur
+                        <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- 2. ARRIÈRE-PLAN : LECTEUR YOUTUBE PLEIN ÉCRAN              -->
+    <!-- ========================================================== -->
+    <div id="video-container" class="absolute inset-0 w-full h-full z-0 flex items-center justify-center bg-grid-sport">
+        <!-- Iframe youtube-nocookie sans paramètre origin bloquant -->
+        <iframe
+            id="yt-player"
+            class="w-full h-full border-0 relative z-10"
+            src=""
+            title="Parcours YouTube"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+        </iframe>
+
+        <!-- Panneau de secours / Mode HUD Compact -->
+        <div id="video-compact-overlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-grid-sport/95 p-6 text-center">
+            <div class="hud-glass rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-white/15">
+                <div class="w-12 h-12 mx-auto mb-4 rounded-2xl accent-chip flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-extrabold text-white mb-2">Mode HUD Compact actif</h2>
+                <p class="text-zinc-400 text-sm leading-relaxed mb-5">
+                    Idéal si vous préférez garder YouTube ouvert dans un autre onglet ou si la vidéo intégrée est bloquée sur votre vidéo/navigateur.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                    <button id="btn-compact-popup" class="px-4 py-2.5 rounded-xl accent-bg text-zinc-950 font-bold text-xs transition-opacity hover:opacity-90 cursor-pointer flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                        Ouvrir Pop-up YouTube
+                    </button>
+                    <a id="btn-compact-tab" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/15 text-white font-semibold text-xs transition-colors cursor-pointer">
+                        Nouvel onglet YT
+                    </a>
+                    <button id="btn-compact-restore" class="px-4 py-2.5 rounded-xl accent-chip font-semibold text-xs transition-opacity hover:opacity-90 cursor-pointer">
+                        Réafficher la vidéo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- 3. BOUTON FLOTTANT CHEVRON (AFFICHER / MASQUER LA BARRE)   -->
+    <!-- ========================================================== -->
+    <button
+        id="btn-toggle-top-float"
+        title="Afficher / Masquer la barre supérieure"
+        class="fixed top-3 right-3 z-40 p-2 rounded-full hud-glass text-zinc-200 hover:text-white transition-all cursor-pointer">
+        <svg id="icon-chevron-top" class="w-5 h-5 transition-transform duration-300 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+    </button>
+
+    <!-- ========================================================== -->
+    <!-- 4. BARRE DE CONTRÔLE SUPÉRIEURE (MASQUABLE)                -->
+    <!-- ========================================================== -->
+    <header id="top-bar" class="fixed top-3 left-3 right-14 z-30 bar-transition">
+        <div class="hud-glass rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+
+            <!-- Switch de mode instantané Tapis / Rameur -->
+            <div class="flex items-center gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/10">
+                <button
+                    id="switch-treadmill"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap">
+                    Tapis
+                </button>
+                <button
+                    id="switch-rower"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap">
+                    Rameur
+                </button>
+            </div>
+
+            <!-- Champ URL YouTube + Sélecteur 3 parcours -->
+            <div class="flex-1 min-w-[230px] flex flex-wrap items-center gap-2">
+                <form id="yt-form" class="flex-1 min-w-[170px] flex items-center gap-1.5">
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 accent-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                        </svg>
+                        <input
+                            id="yt-url-input"
+                            type="text"
+                            placeholder="Lien youtube.com, youtu.be ou ID..."
+                            class="w-full bg-zinc-900/90 border border-white/15 rounded-xl pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/40 transition-colors"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        class="px-3 py-1.5 rounded-xl accent-bg text-zinc-950 font-bold text-xs transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap">
+                        Charger
+                    </button>
+                </form>
+
+                <select
+                    id="yt-preset-select"
+                    title="Sélectionner un parcours YouTube adapté au mode"
+                    class="bg-zinc-900/90 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none cursor-pointer">
+                </select>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                    id="btn-yt-popup"
+                    title="Ouvrir la vidéo dans une fenêtre pop-up côte à côte"
+                    class="px-2.5 py-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 text-zinc-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap">
+                    Pop-up YT
+                </button>
+
+                <button
+                    id="btn-compact-mode"
+                    title="Basculer entre la vidéo et le mode HUD compact"
+                    class="px-2.5 py-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 text-zinc-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap">
+                    HUD Compact
+                </button>
+
+                <button
+                    id="btn-bt-connect"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl accent-chip text-xs font-bold transition-all cursor-pointer whitespace-nowrap">
+                    <span id="bt-status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                    <span id="bt-status-text">Bluetooth FTMS</span>
+                </button>
+
+                <button
+                    id="btn-fullscreen"
+                    title="Mode plein écran"
+                    class="p-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 text-zinc-300 hover:text-white transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================== -->
+    <!-- 5. NOTIFICATIONS TOAST (SANS ALERT())                      -->
+    <!-- ========================================================== -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- ========================================================== -->
+    <!-- 6. BANDEAU HUD TRANSLUCIDE EN BAS (~100px)                 -->
+    <!-- ========================================================== -->
+    <footer id="bottom-hud" class="fixed bottom-3 left-3 right-3 z-30">
+        <div class="hud-glass rounded-2xl px-4 py-2.5 flex flex-col xl:flex-row items-center justify-between gap-3 max-w-[1720px] mx-auto">
+
+            <!-- MÉTRIQUES : MODE TAPIS -->
+            <div id="metrics-treadmill" class="w-full xl:w-auto grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-5 items-center text-center sm:text-left">
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Vitesse</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-speed" class="font-mono-num text-2xl sm:text-3xl font-extrabold accent-glow leading-none">0.0</span>
+                        <span class="text-[11px] font-semibold text-zinc-400">km/h</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Allure</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-pace" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">--:--</span>
+                        <span class="text-[11px] font-semibold text-zinc-400">/km</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Distance</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-distance" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0.00</span>
+                        <span class="text-[11px] font-semibold text-zinc-400">km</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Temps</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-time" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">00:00</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Inclinaison</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-incline" class="font-mono-num text-2xl sm:text-3xl font-extrabold accent-text leading-none">0.0</span>
+                        <span class="text-[11px] font-semibold text-zinc-400">%</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Calories</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="t-calories" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0</span>
+                        <span class="text-[11px] font-semibold text-zinc-400">kcal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÉTRIQUES : MODE RAMEUR -->
+            <div id="metrics-rower" class="hidden w-full xl:w-auto grid grid-cols-4 sm:grid-cols-7 gap-3 sm:gap-4 items-center text-center sm:text-left">
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Allure</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-pace" class="font-mono-num text-2xl sm:text-3xl font-extrabold accent-glow leading-none">--:--</span>
+                        <span class="text-[10px] font-semibold text-zinc-400">/500m</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Cadence</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-spm" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0</span>
+                        <span class="text-[10px] font-semibold text-zinc-400">SPM</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Puissance</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-watts" class="font-mono-num text-2xl sm:text-3xl font-extrabold accent-text leading-none">0</span>
+                        <span class="text-[10px] font-semibold text-zinc-400">W</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Distance</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-distance" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0</span>
+                        <span class="text-[10px] font-semibold text-zinc-400">m</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Coups</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-strokes" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Temps</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-time" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">00:00</span>
+                    </div>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] uppercase tracking-wider font-bold text-zinc-400">Calories</span>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                        <span id="r-calories" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white leading-none">0</span>
+                        <span class="text-[10px] font-semibold text-zinc-400">kcal</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Séparateur desktop -->
+            <div class="hidden xl:block h-10 w-px bg-white/10"></div>
+
+            <!-- CONTRÔLES MANUELS + PLAY/PAUSE/RESET + EXPORT STRAVA -->
+            <div class="w-full xl:w-auto flex flex-wrap items-center justify-center xl:justify-end gap-2">
+
+                <!-- Boutons manuels Mode Tapis -->
+                <div id="controls-treadmill" class="flex items-center gap-1.5">
+                    <div class="flex items-center bg-zinc-900/90 border border-white/10 rounded-xl p-1 gap-1">
+                        <span class="text-[10px] font-bold accent-text px-1.5 uppercase">Vit.</span>
+                        <button id="btn-t-speed-down" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">−</button>
+                        <button id="btn-t-speed-up" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">+</button>
+                    </div>
+                    <div class="flex items-center bg-zinc-900/90 border border-white/10 rounded-xl p-1 gap-1">
+                        <span class="text-[10px] font-bold text-zinc-300 px-1.5 uppercase">Inc.</span>
+                        <button id="btn-t-incline-down" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">−</button>
+                        <button id="btn-t-incline-up" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">+</button>
+                    </div>
+                </div>
+
+                <!-- Boutons manuels Mode Rameur -->
+                <div id="controls-rower" class="hidden flex items-center gap-1.5">
+                    <div class="flex items-center bg-zinc-900/90 border border-white/10 rounded-xl p-1 gap-1">
+                        <span class="text-[10px] font-bold accent-text px-1.5 uppercase">SPM</span>
+                        <button id="btn-r-spm-down" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">−</button>
+                        <button id="btn-r-spm-up" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">+</button>
+                    </div>
+                    <div class="flex items-center bg-zinc-900/90 border border-white/10 rounded-xl p-1 gap-1">
+                        <span class="text-[10px] font-bold text-zinc-300 px-1.5 uppercase">Watts</span>
+                        <button id="btn-r-watts-down" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">−</button>
+                        <button id="btn-r-watts-up" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm flex items-center justify-center cursor-pointer">+</button>
+                    </div>
+                </div>
+
+                <!-- Play / Pause -->
+                <button
+                    id="btn-play-pause"
+                    class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-zinc-950 font-bold text-xs transition-opacity hover:opacity-90 cursor-pointer">
+                    <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                    </svg>
+                    <span id="text-play-pause">Démarrer</span>
+                </button>
+
+                <!-- Reset -->
+                <button
+                    id="btn-reset"
+                    title="Réinitialiser la session"
+                    class="p-2 rounded-xl bg-zinc-800/90 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/40 border border-white/10 text-zinc-300 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+
+                <!-- Export Strava (.TCX) -->
+                <button
+                    id="btn-export-tcx"
+                    title="Exporter la séance au format .TCX pour Strava"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Export Strava (.TCX)</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================== -->
+    <!-- LOGIQUE JAVASCRIPT                                         -->
+    <!-- ========================================================== -->
+    <script>
+        /**
+         * Presets YouTube adaptés à chaque mode
+         */
+        const PRESETS = {
+            treadmill: [
+                { id: 'LXb3EKWsInQ', label: 'Course 4K — Costa Rica' },
+                { id: 'K4TOrB7at0Y', label: 'Course — Forêt & Nature' },
+                { id: 'ysz5S6PUM-U', label: 'Course — Vue Panoramique' }
+            ],
+            rower: [
+                { id: 'LXb3EKWsInQ', label: 'Rivière & Nature 4K' },
+                { id: 'ysz5S6PUM-U', label: 'Aviron — Horizon Calme' },
+                { id: 'K4TOrB7at0Y', label: 'Eau & Forêt (Test Embed)' }
+            ]
+        };
+
+        /**
+         * État global de Cardio HUD
+         */
+        const state = {
+            mode: 'treadmill', // 'treadmill' | 'rower'
+            currentVideoId: PRESETS.treadmill[0].id,
+            isCompactMode: false,
+            isTopHidden: false,
+            isRunning: false,
+            timerInterval: null,
+            startTimeIso: null,
+            elapsedSeconds: 0,
+            trackpoints: [],
+
+            // Bluetooth FTMS
+            isBtConnected: false,
+            btDevice: null,
+            btCharacteristic: null,
+
+            // Données Tapis (FTMS 0x2ACD)
+            speedKmh: 0.0,
+            inclinePct: 0.0,
+            tDistanceMeters: 0.0,
+            tElevationMeters: 0.0,
+            tCalories: 0.0,
+            lastBtTDistance: null,
+
+            // Données Rameur (FTMS 0x2AD1)
+            spm: 0,
+            watts: 0,
+            pace500Sec: 0, // secondes pour 500m
+            rDistanceMeters: 0.0,
+            strokeCount: 0,
+            rCalories: 0.0,
+            lastBtRDistance: null,
+            lastBtStrokes: null
+        };
+
+        // Références DOM
+        const elWelcome = document.getElementById('welcome-overlay');
+        const elYtPlayer = document.getElementById('yt-player');
+        const elCompactOverlay = document.getElementById('video-compact-overlay');
+        const elCompactTab = document.getElementById('btn-compact-tab');
+        const elCompactBtn = document.getElementById('btn-compact-mode');
+        const elPresetSelect = document.getElementById('yt-preset-select');
+        const elTopBar = document.getElementById('top-bar');
+        const elIconChevronTop = document.getElementById('icon-chevron-top');
+        const elSwitchTreadmill = document.getElementById('switch-treadmill');
+        const elSwitchRower = document.getElementById('switch-rower');
+        const elMetricsTreadmill = document.getElementById('metrics-treadmill');
+        const elMetricsRower = document.getElementById('metrics-rower');
+        const elControlsTreadmill = document.getElementById('controls-treadmill');
+        const elControlsRower = document.getElementById('controls-rower');
+        const elBtDot = document.getElementById('bt-status-dot');
+        const elBtText = document.getElementById('bt-status-text');
+        const elPlayPauseText = document.getElementById('text-play-pause');
+        const elIconPlay = document.getElementById('icon-play');
+        const elIconPause = document.getElementById('icon-pause');
+
+        /**
+         * Notification toast (sans alert/confirm)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const border = {
+                info: 'border-white/20 text-zinc-100',
+                success: 'border-emerald-400/50 text-emerald-200',
+                warning: 'border-amber-400/50 text-amber-200',
+                error: 'border-red-400/50 text-red-200'
+            }[type] || 'border-white/20 text-zinc-100';
+
+            toast.className = `hud-glass rounded-xl px-4 py-2.5 text-xs font-medium border ${border} pointer-events-auto transition-all duration-300 opacity-0 translate-y-2`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        /**
+         * Bascule de mode (Tapis <-> Rameur)
+         */
+        function setMode(mode, hideWelcome = true) {
+            if (state.isBtConnected && state.mode !== mode) {
+                disconnectBluetooth();
+            }
+
+            state.mode = mode;
+            document.body.classList.toggle('mode-treadmill', mode === 'treadmill');
+            document.body.classList.toggle('mode-rower', mode === 'rower');
+
+            // Switch visuel barre du haut
+            if (mode === 'treadmill') {
+                elSwitchTreadmill.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap bg-[#ff6b00] text-zinc-950';
+                elSwitchRower.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-zinc-400 hover:text-white';
+                elMetricsTreadmill.classList.remove('hidden');
+                elMetricsRower.classList.add('hidden');
+                elControlsTreadmill.classList.remove('hidden');
+                elControlsRower.classList.add('hidden');
+                elBtText.textContent = 'Connecter Tapis (BT)';
+            } else {
+                elSwitchRower.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap bg-[#00d4ff] text-zinc-950';
+                elSwitchTreadmill.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-zinc-400 hover:text-white';
+                elMetricsRower.classList.remove('hidden');
+                elMetricsTreadmill.classList.add('hidden');
+                elControlsRower.classList.remove('hidden');
+                elControlsTreadmill.classList.add('hidden');
+                elBtText.textContent = 'Connecter Rameur (BT)';
+            }
+
+            // Mise à jour des parcours YouTube recommandés
+            populatePresets(mode);
+            if (hideWelcome) {
+                elWelcome.classList.add('hidden');
+            }
+
+            loadYouTubeVideo(PRESETS[mode][0].id, false);
+            updateUI();
+        }
+
+        function populatePresets(mode) {
+            elPresetSelect.innerHTML = '<option value="">Parcours test...</option>';
+            PRESETS[mode].forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.label;
+                elPresetSelect.appendChild(opt);
+            });
+        }
+
+        /**
+         * Extraction ID YouTube
+         */
+        function extractYouTubeId(input) {
+            if (!input) return null;
+            const trimmed = input.trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+            try {
+                const url = new URL(trimmed);
+                if (url.hostname.includes('youtu.be')) {
+                    const id = url.pathname.slice(1).split('/')[0];
+                    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+                }
+                if (url.searchParams.has('v')) {
+                    const id = url.searchParams.get('v');
+                    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+                }
+                const match = url.pathname.match(/\/(embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+                if (match) return match[2];
+            } catch (e) {
+                return null;
+            }
+            return null;
+        }
+
+        /**
+         * Chargement vidéo via youtube-nocookie.com
+         */
+        function loadYouTubeVideo(videoId, autoplay = true) {
+            if (!videoId) return;
+            state.currentVideoId = videoId;
+            elCompactTab.href = `https://www.youtube.com/watch?v=${videoId}`;
+            const ap = autoplay ? '1' : '0';
+            elYtPlayer.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=${ap}&rel=0&modestbranding=1`;
+            if (state.isCompactMode) setCompactMode(false);
+        }
+
+        function openYouTubePopup() {
+            const url = `https://www.youtube.com/watch?v=${state.currentVideoId}`;
+            const width = Math.min(1100, Math.round(window.screen.width * 0.7));
+            const height = Math.min(680, Math.round(window.screen.height * 0.75));
+            const left = Math.round((window.screen.width - width) / 2);
+            const win = window.open(url, 'CardioHUD_YT', `width=${width},height=${height},left=${left},top=40,noopener,noreferrer`);
+            if (!win) {
+                showToast('Pop-up bloqué. Utilisez "Nouvel onglet YT" dans le mode HUD Compact.', 'warning');
+            } else {
+                showToast('Fenêtre YouTube ouverte côte à côte !', 'success');
+            }
+        }
+
+        function setCompactMode(enabled) {
+            state.isCompactMode = enabled;
+            elCompactOverlay.classList.toggle('hidden', !enabled);
+            elCompactBtn.textContent = enabled ? 'Afficher vidéo' : 'HUD Compact';
+        }
+
+        function toggleTopBar(forceHide = null) {
+            state.isTopHidden = forceHide !== null ? forceHide : !state.isTopHidden;
+            elTopBar.classList.toggle('bar-hidden-top', state.isTopHidden);
+            elIconChevronTop.style.transform = state.isTopHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        /**
+         * Formatages
+         */
+        function formatTime(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = Math.floor(totalSeconds % 60);
+            const pad = n => String(n).padStart(2, '0');
+            return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+        }
+
+        function formatPaceKm(speedKmh) {
+            if (speedKmh <= 0.5) return '--:--';
+            const paceMin = 60 / speedKmh;
+            const mins = Math.floor(paceMin);
+            const secs = Math.round((paceMin - mins) * 60);
+            if (mins > 59) return '--:--';
+            return `${String(secs === 60 ? mins + 1 : mins).padStart(2, '0')}:${String(secs === 60 ? 0 : secs).padStart(2, '0')}`;
+        }
+
+        function formatPace500(secondsPer500) {
+            if (!secondsPer500 || secondsPer500 <= 0 || !isFinite(secondsPer500)) return '--:--';
+            const mins = Math.floor(secondsPer500 / 60);
+            const secs = Math.round(secondsPer500 % 60);
+            if (mins > 59) return '--:--';
+            return `${String(secs === 60 ? mins + 1 : mins).padStart(2, '0')}:${String(secs === 60 ? 0 : secs).padStart(2, '0')}`;
+        }
+
+        /**
+         * Mise à jour de l'affichage
+         */
+        function updateUI() {
+            // Tapis
+            document.getElementById('t-speed').textContent = state.speedKmh.toFixed(1);
+            document.getElementById('t-pace').textContent = formatPaceKm(state.speedKmh);
+            document.getElementById('t-distance').textContent = (state.tDistanceMeters / 1000).toFixed(2);
+            document.getElementById('t-time').textContent = formatTime(state.elapsedSeconds);
+            document.getElementById('t-incline').textContent = state.inclinePct.toFixed(1);
+            document.getElementById('t-calories').textContent = Math.round(state.tCalories);
+
+            // Rameur : calcul allure /500m depuis watts si pas fournie par BT
+            let pace500 = state.pace500Sec;
+            if ((!state.isBtConnected || pace500 <= 0) && state.watts > 0) {
+                pace500 = 500 * Math.cbrt(2.8 / state.watts);
+            }
+            document.getElementById('r-pace').textContent = formatPace500(pace500);
+            document.getElementById('r-spm').textContent = Math.round(state.spm);
+            document.getElementById('r-watts').textContent = Math.round(state.watts);
+            document.getElementById('r-distance').textContent = Math.round(state.rDistanceMeters);
+            document.getElementById('r-strokes').textContent = Math.round(state.strokeCount);
+            document.getElementById('r-time').textContent = formatTime(state.elapsedSeconds);
+            document.getElementById('r-calories').textContent = Math.round(state.rCalories);
+        }
+
+        /**
+         * Boucle seconde par seconde
+         */
+        function tickWorkout() {
+            if (!state.isRunning) return;
+            state.elapsedSeconds += 1;
+
+            if (state.mode === 'treadmill') {
+                const speedMs = state.speedKmh / 3.6;
+                if (!state.isBtConnected || state.lastBtTDistance === null) {
+                    state.tDistanceMeters += speedMs;
+                }
+                if (state.inclinePct > 0) {
+                    state.tElevationMeters += speedMs * (state.inclinePct / 100);
+                }
+                const inclineFactor = 1 + Math.max(0, state.inclinePct) * 0.045;
+                state.tCalories += (speedMs / 1000) * 70 * inclineFactor;
+
+                state.trackpoints.push({
+                    mode: 'treadmill',
+                    time: new Date().toISOString(),
+                    distanceMeters: state.tDistanceMeters,
+                    altitudeMeters: state.tElevationMeters,
+                    speedMs: speedMs
+                });
+            } else {
+                // Mode Rameur
+                const speedMs = state.watts > 0 ? Math.cbrt(state.watts / 2.8) : 0;
+                if (!state.isBtConnected || state.lastBtRDistance === null) {
+                    state.rDistanceMeters += speedMs;
+                }
+                if (!state.isBtConnected || state.lastBtStrokes === null) {
+                    state.strokeCount += state.spm / 60;
+                }
+                // Estimation calories rameur (watts)
+                const kcalPerSec = ((state.watts * 4) + 300) / 3600;
+                if (state.watts > 0) {
+                    state.rCalories += kcalPerSec;
+                }
+
+                state.trackpoints.push({
+                    mode: 'rower',
+                    time: new Date().toISOString(),
+                    distanceMeters: state.rDistanceMeters,
+                    cadence: Math.round(state.spm),
+                    watts: Math.round(state.watts)
+                });
+            }
+
+            updateUI();
+        }
+
+        function toggleWorkout() {
+            state.isRunning = !state.isRunning;
+            if (state.isRunning) {
+                if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+                elPlayPauseText.textContent = 'Pause';
+                elIconPlay.classList.add('hidden');
+                elIconPause.classList.remove('hidden');
+                if (!state.timerInterval) {
+                    state.timerInterval = setInterval(tickWorkout, 1000);
+                }
+                showToast('Séance démarrée !', 'success');
+            } else {
+                elPlayPauseText.textContent = 'Reprendre';
+                elIconPlay.classList.remove('hidden');
+                elIconPause.classList.add('hidden');
+                showToast('Séance en pause.', 'info');
+            }
+        }
+
+        function resetWorkout() {
+            state.isRunning = false;
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            state.elapsedSeconds = 0;
+            state.startTimeIso = null;
+            state.trackpoints = [];
+
+            state.tDistanceMeters = 0;
+            state.tElevationMeters = 0;
+            state.tCalories = 0;
+            state.lastBtTDistance = null;
+
+            state.rDistanceMeters = 0;
+            state.strokeCount = 0;
+            state.rCalories = 0;
+            state.lastBtRDistance = null;
+            state.lastBtStrokes = null;
+
+            if (!state.isBtConnected) {
+                state.speedKmh = 0;
+                state.inclinePct = 0;
+                state.spm = 0;
+                state.watts = 0;
+                state.pace500Sec = 0;
+            }
+
+            elPlayPauseText.textContent = 'Démarrer';
+            elIconPlay.classList.remove('hidden');
+            elIconPause.classList.add('hidden');
+            updateUI();
+            showToast('Séance réinitialisée.', 'info');
+        }
+
+        /**
+         * Connexion Web Bluetooth FTMS (0x1826)
+         * Tapis : 0x2ACD | Rameur : 0x2AD1
+         */
+        async function connectBluetooth() {
+            if (!navigator.bluetooth) {
+                showToast('Web Bluetooth indisponible. Ouvrez ce fichier dans Google Chrome sur PC.', 'error');
+                return;
+            }
+
+            if (state.isBtConnected) {
+                disconnectBluetooth();
+                return;
+            }
+
+            const targetChar = state.mode === 'treadmill' ? 0x2ACD : 0x2AD1;
+            const label = state.mode === 'treadmill' ? 'Tapis (Domyos T520)' : 'Rameur FTMS';
+
+            try {
+                showToast(`Recherche ${label}...`, 'info');
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ services: [0x1826] }],
+                    optionalServices: [0x1826]
+                });
+
+                state.btDevice = device;
+                device.addEventListener('gattserverdisconnected', onBtDisconnected);
+
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService(0x1826);
+                const characteristic = await service.getCharacteristic(targetChar);
+
+                state.btCharacteristic = characteristic;
+                await characteristic.startNotifications();
+                characteristic.addEventListener(
+                    'characteristicvaluechanged',
+                    state.mode === 'treadmill' ? handleTreadmillData : handleRowerData
+                );
+
+                state.isBtConnected = true;
+                elBtDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot';
+                elBtText.textContent = device.name ? device.name : (state.mode === 'treadmill' ? 'Tapis connecté' : 'Rameur connecté');
+                showToast(`Connecté à ${device.name || label} !`, 'success');
+            } catch (error) {
+                if (error.name === 'NotFoundError') {
+                    showToast('Appairage annulé. Mode manuel actif.', 'warning');
+                } else {
+                    showToast(`Erreur Bluetooth : ${error.message}`, 'error');
+                }
+            }
+        }
+
+        function disconnectBluetooth() {
+            if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
+                state.btDevice.gatt.disconnect();
+            } else {
+                onBtDisconnected();
+            }
+        }
+
+        function onBtDisconnected() {
+            state.isBtConnected = false;
+            state.lastBtTDistance = null;
+            state.lastBtRDistance = null;
+            state.lastBtStrokes = null;
+            elBtDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+            elBtText.textContent = state.mode === 'treadmill' ? 'Connecter Tapis (BT)' : 'Connecter Rameur (BT)';
+            showToast('Appareil déconnecté. Mode manuel actif.', 'warning');
+        }
+
+        /**
+         * Décodage FTMS Treadmill Data (0x2ACD)
+         */
+        function handleTreadmillData(event) {
+            const data = event.target.value;
+            if (data.byteLength < 4) return;
+            const flags = data.getUint16(0, true);
+            let offset = 2;
+
+            if ((flags & 0x0001) === 0 && offset + 2 <= data.byteLength) {
+                state.speedKmh = data.getUint16(offset, true) / 100.0;
+                offset += 2;
+            }
+            if ((flags & 0x0002) !== 0 && offset + 2 <= data.byteLength) offset += 2;
+            if ((flags & 0x0004) !== 0 && offset + 3 <= data.byteLength) {
+                const dist = data.getUint8(offset) + (data.getUint8(offset + 1) << 8) + (data.getUint8(offset + 2) << 16);
+                state.lastBtTDistance = dist;
+                if (state.isRunning) state.tDistanceMeters = dist;
+                offset += 3;
+            }
+            if ((flags & 0x0008) !== 0 && offset + 4 <= data.byteLength) {
+                state.inclinePct = data.getInt16(offset, true) / 10.0;
+                offset += 4;
+            }
+
+            if (state.speedKmh > 0.5 && !state.isRunning) toggleWorkout();
+            updateUI();
+        }
+
+        /**
+         * Décodage FTMS Rower Data (0x2AD1)
+         */
+        function handleRowerData(event) {
+            const data = event.target.value;
+            if (data.byteLength < 4) return;
+            const flags = data.getUint16(0, true);
+            let offset = 2;
+
+            // Bit 0 = More Data : 0 => Stroke Rate (uint8, 0.5 spm) + Stroke Count (uint16) présents
+            if ((flags & 0x0001) === 0 && offset + 3 <= data.byteLength) {
+                state.spm = data.getUint8(offset) * 0.5;
+                offset += 1;
+                const strokes = data.getUint16(offset, true);
+                state.lastBtStrokes = strokes;
+                if (state.isRunning) state.strokeCount = strokes;
+                offset += 2;
+            }
+            // Bit 1 = Average Stroke Rate (uint8)
+            if ((flags & 0x0002) !== 0 && offset + 1 <= data.byteLength) offset += 1;
+            // Bit 2 = Total Distance (uint24, mètres)
+            if ((flags & 0x0004) !== 0 && offset + 3 <= data.byteLength) {
+                const dist = data.getUint8(offset) + (data.getUint8(offset + 1) << 8) + (data.getUint8(offset + 2) << 16);
+                state.lastBtRDistance = dist;
+                if (state.isRunning) state.rDistanceMeters = dist;
+                offset += 3;
+            }
+            // Bit 3 = Instantaneous Pace (uint16, secondes/500m)
+            if ((flags & 0x0008) !== 0 && offset + 2 <= data.byteLength) {
+                state.pace500Sec = data.getUint16(offset, true);
+                offset += 2;
+            }
+            // Bit 4 = Average Pace (uint16)
+            if ((flags & 0x0010) !== 0 && offset + 2 <= data.byteLength) offset += 2;
+            // Bit 5 = Instantaneous Power (sint16, Watts)
+            if ((flags & 0x0020) !== 0 && offset + 2 <= data.byteLength) {
+                state.watts = Math.max(0, data.getInt16(offset, true));
+                offset += 2;
+            }
+
+            if (state.watts > 5 && !state.isRunning) toggleWorkout();
+            updateUI();
+        }
+
+        /**
+         * Export Strava (.TCX)
+         */
+        function exportStravaTCX() {
+            if (state.trackpoints.length < 2) {
+                showToast('Démarrez la séance quelques secondes avant d’exporter.', 'warning');
+                return;
+            }
+
+            const startTime = state.startTimeIso || state.trackpoints[0].time;
+            const totalTime = state.elapsedSeconds;
+            const isTreadmill = state.mode === 'treadmill';
+            const sportAttr = isTreadmill ? 'Running' : 'Other';
+            const totalDist = (isTreadmill ? state.tDistanceMeters : state.rDistanceMeters).toFixed(2);
+            const totalCals = Math.round(isTreadmill ? state.tCalories : state.rCalories);
+
+            const trackpointsXml = state.trackpoints.map(tp => {
+                if (isTreadmill) {
+                    return `
+          <Trackpoint>
+            <Time>${tp.time}</Time>
+            <AltitudeMeters>${(tp.altitudeMeters || 0).toFixed(1)}</AltitudeMeters>
+            <DistanceMeters>${tp.distanceMeters.toFixed(2)}</DistanceMeters>
+            <Extensions>
+              <ns3:TPX>
+                <ns3:Speed>${(tp.speedMs || 0).toFixed(3)}</ns3:Speed>
+              </ns3:TPX>
+            </Extensions>
+          </Trackpoint>`;
+                }
+                return `
+          <Trackpoint>
+            <Time>${tp.time}</Time>
+            <DistanceMeters>${tp.distanceMeters.toFixed(2)}</DistanceMeters>
+            <Cadence>${tp.cadence || 0}</Cadence>
+            <Extensions>
+              <ns3:TPX>
+                <ns3:Watts>${tp.watts || 0}</ns3:Watts>
+              </ns3:TPX>
+            </Extensions>
+          </Trackpoint>`;
+            }).join('');
+
+            const notes = isTreadmill
+                ? 'Séance Tapis enregistrée avec Cardio HUD (Domyos T520)'
+                : 'Séance Rameur enregistrée avec Cardio HUD (FTMS 0x2AD1)';
+
+            const tcxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase
+  xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"
+  xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+  <Activities>
+    <Activity Sport="${sportAttr}">
+      <Id>${startTime}</Id>
+      <Lap StartTime="${startTime}">
+        <TotalTimeSeconds>${totalTime}</TotalTimeSeconds>
+        <DistanceMeters>${totalDist}</DistanceMeters>
+        <Calories>${totalCals}</Calories>
+        <Intensity>Active</Intensity>
+        <TriggerMethod>Manual</TriggerMethod>
+        <Track>${trackpointsXml}
+        </Track>
+      </Lap>
+      <Notes>${notes}</Notes>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>`;
+
+            const blob = new Blob([tcxContent], { type: 'application/vnd.garmin.tcx+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CardioHUD_${isTreadmill ? 'Tapis' : 'Rameur'}_${startTime.slice(0, 10)}.tcx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Fichier .TCX exporté ! Importez-le sur Strava (+ → Importer).', 'success');
+        }
+
+        // ==========================================================
+        // ÉCOUTEURS D'ÉVÉNEMENTS
+        // ==========================================================
+        document.getElementById('choose-treadmill').addEventListener('click', () => setMode('treadmill', true));
+        document.getElementById('choose-rower').addEventListener('click', () => setMode('rower', true));
+        elSwitchTreadmill.addEventListener('click', () => setMode('treadmill', true));
+        elSwitchRower.addEventListener('click', () => setMode('rower', true));
+
+        document.getElementById('yt-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = extractYouTubeId(document.getElementById('yt-url-input').value);
+            if (!id) {
+                showToast('Lien YouTube invalide.', 'error');
+                return;
+            }
+            loadYouTubeVideo(id, true);
+            showToast('Vidéo YouTube chargée !', 'success');
+        });
+
+        elPresetSelect.addEventListener('change', (e) => {
+            if (!e.target.value) return;
+            loadYouTubeVideo(e.target.value, true);
+        });
+
+        document.getElementById('btn-yt-popup').addEventListener('click', openYouTubePopup);
+        document.getElementById('btn-compact-popup').addEventListener('click', openYouTubePopup);
+        document.getElementById('btn-compact-restore').addEventListener('click', () => setCompactMode(false));
+        elCompactBtn.addEventListener('click', () => setCompactMode(!state.isCompactMode));
+        document.getElementById('btn-toggle-top-float').addEventListener('click', () => toggleTopBar());
+
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Plein écran indisponible dans cet aperçu.', 'warning');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        document.getElementById('btn-bt-connect').addEventListener('click', connectBluetooth);
+        document.getElementById('btn-play-pause').addEventListener('click', toggleWorkout);
+        document.getElementById('btn-reset').addEventListener('click', resetWorkout);
+        document.getElementById('btn-export-tcx').addEventListener('click', exportStravaTCX);
+
+        // Contrôles manuels Tapis
+        document.getElementById('btn-t-speed-up').addEventListener('click', () => {
+            state.speedKmh = Math.min(22, Math.round((state.speedKmh + 0.5) * 10) / 10);
+            updateUI();
+        });
+        document.getElementById('btn-t-speed-down').addEventListener('click', () => {
+            state.speedKmh = Math.max(0, Math.round((state.speedKmh - 0.5) * 10) / 10);
+            updateUI();
+        });
+        document.getElementById('btn-t-incline-up').addEventListener('click', () => {
+            state.inclinePct = Math.min(15, Math.round((state.inclinePct + 0.5) * 10) / 10);
+            updateUI();
+        });
+        document.getElementById('btn-t-incline-down').addEventListener('click', () => {
+            state.inclinePct = Math.max(0, Math.round((state.inclinePct - 0.5) * 10) / 10);
+            updateUI();
+        });
+
+        // Contrôles manuels Rameur
+        document.getElementById('btn-r-spm-up').addEventListener('click', () => {
+            state.spm = Math.min(50, state.spm + 1);
+            updateUI();
+        });
+        document.getElementById('btn-r-spm-down').addEventListener('click', () => {
+            state.spm = Math.max(0, state.spm - 1);
+            updateUI();
+        });
+        document.getElementById('btn-r-watts-up').addEventListener('click', () => {
+            state.watts = Math.min(800, state.watts + 10);
+            state.pace500Sec = state.watts > 0 ? 500 * Math.cbrt(2.8 / state.watts) : 0;
+            updateUI();
+        });
+        document.getElementById('btn-r-watts-down').addEventListener('click', () => {
+            state.watts = Math.max(0, state.watts - 10);
+            state.pace500Sec = state.watts > 0 ? 500 * Math.cbrt(2.8 / state.watts) : 0;
+            updateUI();
+        });
+
+        // Initialisation en mode Tapis (écran d'accueil visible)
+        setMode('treadmill', false);
+    </script>
+</body>
+</html>
