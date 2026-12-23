@@ -928,6 +928,11 @@
       const FTMS_SERVICE = 0x1826;
       const FTMS_TREADMILL_CHAR = 0x2acd;
       const FTMS_ROWER_CHAR = 0x2ad1;
+      const FTMS_CONTROL_POINT = 0x2ad9;
+      const FTMS_SPEED_RANGE = 0x2ad4;
+      const FTMS_INCLINE_RANGE = 0x2ad5;
+      const FTMS_OPCODES = { 0x00: 'PRISE DE CONTRÔLE', 0x02: 'VITESSE', 0x03: 'INCLINAISON', 0x07: 'START', 0x08: 'STOP' };
+      const FTMS_RESULTS = { 0x01: 'OK', 0x02: 'non supporté', 0x03: 'paramètre invalide', 0x04: 'échec', 0x05: 'contrôle non autorisé' };
 
       const DOMYOS_SERVICE = '49535343-fe7d-4ae5-8fa9-9fafd205e455';
       const DOMYOS_NOTIFY_CHAR = '49535343-1e4d-4bd9-ba61-23c647249616';
@@ -1038,7 +1043,13 @@
         lastDomyosFrame: null,
         writeQueue: Promise.resolve(),
         pollInFlight: false,
-        displayInFlight: false
+        displayInFlight: false,
+
+        // FTMS control (Domyos Run 500 and other standard treadmills)
+        ftmsControlChar: null,
+        ftmsHasControl: false,
+        ftmsSpeedRange: { min: 1, max: 16, step: 0.1 },
+        ftmsInclineRange: { min: 0, max: 10, step: 0.5 }
       };
 
       // ============================================================
@@ -1350,12 +1361,12 @@
           if (inc) inc.textContent = state.inclinePct.toFixed(1);
 
           if (spT) {
-            spT.textContent = (state.btProtocol === 'DOMYOS' && state.beltActive && Math.abs(state.targetSpeedKmh - state.speedKmh) >= 0.2)
+            spT.textContent = ((state.btProtocol === 'DOMYOS' || canControlFtms()) && state.beltActive && Math.abs(state.targetSpeedKmh - state.speedKmh) >= 0.2)
               ? `Cible : ${state.targetSpeedKmh.toFixed(1)} km/h`
               : '';
           }
           if (incT) {
-            incT.textContent = (state.btProtocol === 'DOMYOS' && Math.abs(state.targetInclinePct - state.inclinePct) >= 0.5)
+            incT.textContent = ((state.btProtocol === 'DOMYOS' || canControlFtms()) && Math.abs(state.targetInclinePct - state.inclinePct) >= 0.5)
               ? `Cible : ${state.targetInclinePct.toFixed(0)} %`
               : '';
           }
@@ -1699,6 +1710,19 @@
           }
           return;
         }
+        if (canControlFtms()) {
+          if (state.beltActive || state.speedKmh >= 0.5) {
+            ftmsStop();
+            state.running = false;
+            el.btnStartPause.textContent = '▶ Démarrer';
+          } else {
+            ftmsSetSpeed(Math.max(state.targetSpeedKmh || 0, 1.0, state.ftmsSpeedRange.min));
+            state.running = true;
+            if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+            el.btnStartPause.textContent = '⏸ Pause';
+          }
+          return;
+        }
 
         state.running = !state.running;
         if (state.running && !state.startTimeIso) state.startTimeIso = new Date().toISOString();
@@ -1819,6 +1843,7 @@
             state.btProtocol = 'FTMS';
             connectedProto = true;
             logBT(`Protocole FTMS actif (0x${charUuid.toString(16)}).`);
+            if (state.mode === 'treadmill') await setupFtmsControl(ftmsService);
           } catch (_) {
             logBT('FTMS absent. Passage au protocole Domyos-TC v9...');
           }
@@ -2040,6 +2065,112 @@
         renderMetrics();
       }
 
+      // ============================================================
+      // FTMS CONTROL POINT (0x2AD9) — standard treadmills (Domyos Run 500, etc.)
+      // ============================================================
+      async function setupFtmsControl(ftmsService) {
+        try {
+          const cp = await ftmsService.getCharacteristic(FTMS_CONTROL_POINT);
+          await cp.startNotifications();
+          cp.addEventListener('characteristicvaluechanged', handleFtmsControlResponse);
+          state.ftmsControlChar = cp;
+          state.ftmsHasControl = false;
+          state.writeQueue = Promise.resolve();
+        } catch (e) {
+          logBT(`FTMS sans point de contrôle (0x2ad9) : lecture seule. ${e.message || ''}`);
+          return;
+        }
+        for (const [uuid, key, div] of [[FTMS_SPEED_RANGE, 'ftmsSpeedRange', 100], [FTMS_INCLINE_RANGE, 'ftmsInclineRange', 10]]) {
+          try {
+            const dv = await (await ftmsService.getCharacteristic(uuid)).readValue();
+            const min = (key === 'ftmsSpeedRange' ? dv.getUint16(0, true) : dv.getInt16(0, true)) / div;
+            const max = (key === 'ftmsSpeedRange' ? dv.getUint16(2, true) : dv.getInt16(2, true)) / div;
+            const step = dv.getUint16(4, true) / div;
+            if (max > min) state[key] = { min, max, step: step > 0 ? step : state[key].step };
+            logBT(`Plage ${key === 'ftmsSpeedRange' ? 'vitesse' : 'inclinaison'} : ${min} → ${max} (pas ${step})`);
+          } catch (_) {}
+        }
+        await ftmsRequestControl();
+        logBT('Contrôle FTMS prêt : les boutons + / − pilotent le tapis.');
+      }
+
+      function handleFtmsControlResponse(event) {
+        const dv = event.target.value;
+        if (dv.byteLength < 3 || dv.getUint8(0) !== 0x80) return;
+        const op = dv.getUint8(1);
+        const res = dv.getUint8(2);
+        const opName = FTMS_OPCODES[op] || `op 0x${op.toString(16)}`;
+        logBT(`RX FTMS ${opName} → ${FTMS_RESULTS[res] || 'code 0x' + res.toString(16)}`);
+        if (op === 0x00) state.ftmsHasControl = res === 0x01;
+        if (res === 0x05) state.ftmsHasControl = false;
+        if (res !== 0x01 && op !== 0x00) showToast(`Tapis : ${opName} refusé (${FTMS_RESULTS[res] || res})`);
+      }
+
+      function ftmsWrite(bytes, label) {
+        if (!state.ftmsControlChar || state.btProtocol !== 'FTMS') return Promise.resolve();
+        const pkt = new Uint8Array(bytes);
+        return enqueueDomyosWrite(async () => {
+          logBT(`TX FTMS ${label} : ${toHex(pkt)}`);
+          await state.ftmsControlChar.writeValue(pkt);
+          await sleep(80);
+        });
+      }
+
+      function ftmsRequestControl() {
+        return ftmsWrite([0x00], FTMS_OPCODES[0x00]);
+      }
+
+      async function ftmsEnsureControl() {
+        if (!state.ftmsHasControl) await ftmsRequestControl();
+      }
+
+      async function ftmsStart() {
+        state.lastCommandTs = Date.now();
+        await ftmsEnsureControl();
+        await ftmsWrite([0x07], 'START');
+        state.beltActive = true;
+      }
+
+      async function ftmsStop() {
+        state.lastCommandTs = Date.now();
+        state.targetSpeedKmh = 0;
+        await ftmsEnsureControl();
+        await ftmsWrite([0x08, 0x01], 'STOP');
+        state.beltActive = false;
+        showToast('Tapis arrêté.');
+      }
+
+      async function ftmsSetSpeed(v) {
+        const r = state.ftmsSpeedRange;
+        if (v < 0.5) { await ftmsStop(); return; }
+        const kmh = Math.max(r.min, Math.min(r.max, Math.round(v * 10) / 10));
+        state.targetSpeedKmh = kmh;
+        state.lastCommandTs = Date.now();
+        await ftmsEnsureControl();
+        if (!state.beltActive && state.speedKmh < 0.5) await ftmsStart();
+        const raw = Math.round(kmh * 100);
+        await ftmsWrite([0x02, raw & 0xff, (raw >> 8) & 0xff], `VITESSE ${kmh.toFixed(1)} km/h`);
+      }
+
+      async function ftmsSetIncline(i) {
+        const r = state.ftmsInclineRange;
+        const pct = Math.max(r.min, Math.min(r.max, Math.round(i * 2) / 2));
+        state.targetInclinePct = pct;
+        state.lastCommandTs = Date.now();
+        await ftmsEnsureControl();
+        const raw = Math.round(pct * 10) & 0xffff;
+        await ftmsWrite([0x03, raw & 0xff, (raw >> 8) & 0xff], `INCLINAISON ${pct} %`);
+      }
+
+      function canControlFtms() {
+        return state.btProtocol === 'FTMS' && !!state.ftmsControlChar && state.mode === 'treadmill';
+      }
+
+      // Base value for +/-: last commanded target for a few seconds, otherwise what the treadmill reports
+      function ftmsBase(target, measured) {
+        return Date.now() - state.lastCommandTs < 3000 ? target : measured;
+      }
+
       function handleFtmsTreadmill(event) {
         const dv = event.target.value;
         if (dv.byteLength < 4) return;
@@ -2062,6 +2193,7 @@
           if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
           el.btnStartPause.textContent = '⏸ Pause';
         }
+        if (Date.now() - state.lastCommandTs > 2000) state.beltActive = state.speedKmh >= 0.5;
         renderMetrics();
       }
 
@@ -2099,6 +2231,8 @@
       function onDisconnected() {
         clearInterval(state.domyosPollTimer);
         clearInterval(state.domyosDisplayTimer);
+        state.ftmsControlChar = null;
+        state.ftmsHasControl = false;
         state.btProtocol = null;
         state.btNotifyChar = null;
         state.btWriteChar = null;
@@ -2123,6 +2257,8 @@
         if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
           state.btDevice.gatt.disconnect();
         }
+        state.ftmsControlChar = null;
+        state.ftmsHasControl = false;
         state.btProtocol = null;
         state.beltActive = false;
         state.pollInFlight = false;
@@ -2358,6 +2494,11 @@
       });
 
       el.btnTestInc.addEventListener('click', () => {
+        if (canControlFtms()) {
+          ftmsSetIncline(3);
+          showToast('Test inclinaison 3% envoyé (FTMS)');
+          return;
+        }
         if (state.btProtocol !== 'DOMYOS') {
           showToast('Connecte d\'abord ton tapis Domyos.');
           return;
@@ -2380,6 +2521,11 @@
       // Speed / Watts steppers
       el.step1Minus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
+          if (canControlFtms()) {
+            const next = Math.max(0, +(ftmsBase(state.targetSpeedKmh, state.speedKmh) - 0.5).toFixed(1));
+            ftmsSetSpeed(next);
+            return;
+          }
           const base = state.btProtocol === 'DOMYOS' ? (state.targetSpeedKmh || state.speedKmh) : state.speedKmh;
           const next = Math.max(0, +(base - 0.5).toFixed(1));
           if (state.btProtocol === 'DOMYOS') domyosSetSpeed(next);
@@ -2392,6 +2538,11 @@
 
       el.step1Plus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
+          if (canControlFtms()) {
+            const cur = ftmsBase(state.targetSpeedKmh, state.speedKmh);
+            ftmsSetSpeed(cur < 1.0 ? Math.max(1.0, state.ftmsSpeedRange.min) : +(cur + 0.5).toFixed(1));
+            return;
+          }
           const base = state.btProtocol === 'DOMYOS' ? (state.targetSpeedKmh || state.speedKmh) : state.speedKmh;
           const next = base < 1.0 ? 1.0 : Math.min(18, +(base + 0.5).toFixed(1));
           if (state.btProtocol === 'DOMYOS') domyosSetSpeed(next);
@@ -2405,6 +2556,10 @@
       // Incline / SPM steppers
       el.step2Minus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
+          if (canControlFtms()) {
+            ftmsSetIncline(Math.max(0, ftmsBase(state.targetInclinePct, state.inclinePct) - 1));
+            return;
+          }
           const base = state.btProtocol === 'DOMYOS' ? state.targetInclinePct : state.inclinePct;
           const next = Math.max(0, +(base - 1).toFixed(1));
           if (state.btProtocol === 'DOMYOS') domyosSetIncline(next);
@@ -2417,6 +2572,10 @@
 
       el.step2Plus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
+          if (canControlFtms()) {
+            ftmsSetIncline(ftmsBase(state.targetInclinePct, state.inclinePct) + 1);
+            return;
+          }
           const base = state.btProtocol === 'DOMYOS' ? state.targetInclinePct : state.inclinePct;
           const next = Math.min(12, +(base + 1).toFixed(1));
           if (state.btProtocol === 'DOMYOS') domyosSetIncline(next);
@@ -2431,6 +2590,11 @@
       el.btnStopTape.addEventListener('click', () => {
         if (state.btProtocol === 'DOMYOS') {
           domyosStopTape();
+        } else if (canControlFtms()) {
+          ftmsStop();
+          state.running = false;
+          el.btnStartPause.textContent = '▶ Démarrer';
+          renderMetrics();
         } else {
           state.running = false;
           state.speedKmh = 0;
