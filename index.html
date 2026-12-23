@@ -1361,12 +1361,12 @@
           if (inc) inc.textContent = state.inclinePct.toFixed(1);
 
           if (spT) {
-            spT.textContent = ((state.btProtocol === 'DOMYOS' || canControlFtms()) && state.beltActive && Math.abs(state.targetSpeedKmh - state.speedKmh) >= 0.2)
+            spT.textContent = ((state.btProtocol === 'DOMYOS' || (canControlFtms() && Date.now() - state.lastCommandTs < 8000)) && state.beltActive && Math.abs(state.targetSpeedKmh - state.speedKmh) >= 0.2)
               ? `Cible : ${state.targetSpeedKmh.toFixed(1)} km/h`
               : '';
           }
           if (incT) {
-            incT.textContent = ((state.btProtocol === 'DOMYOS' || canControlFtms()) && Math.abs(state.targetInclinePct - state.inclinePct) >= 0.5)
+            incT.textContent = ((state.btProtocol === 'DOMYOS' || (canControlFtms() && Date.now() - state.lastCommandTs < 8000)) && Math.abs(state.targetInclinePct - state.inclinePct) >= 0.5)
               ? `Cible : ${state.targetInclinePct.toFixed(0)} %`
               : '';
           }
@@ -1805,7 +1805,7 @@
 
         try {
           const options = scanAll
-            ? { acceptAllDevices: true, optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE] }
+            ? { acceptAllDevices: true, optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE, 'heart_rate'] }
             : {
                 filters: [
                   { services: [FTMS_SERVICE] },
@@ -1816,7 +1816,7 @@
                   { namePrefix: 'Concept2' },
                   { namePrefix: 'PM5' }
                 ],
-                optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE]
+                optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE, 'heart_rate']
               };
 
           logBT(scanAll ? 'Scan étendu (tous appareils)...' : 'Recherche FTMS + Domyos-TC...');
@@ -1844,6 +1844,7 @@
             connectedProto = true;
             logBT(`Protocole FTMS actif (0x${charUuid.toString(16)}).`);
             if (state.mode === 'treadmill') await setupFtmsControl(ftmsService);
+            if (state.mode === 'treadmill') await setupMachineHeartRate(server);
           } catch (_) {
             logBT('FTMS absent. Passage au protocole Domyos-TC v9...');
           }
@@ -2171,6 +2172,26 @@
         return Date.now() - state.lastCommandTs < 3000 ? target : measured;
       }
 
+      // Some treadmills relay the paired chest strap through a standard Heart Rate service (0x180D)
+      async function setupMachineHeartRate(server) {
+        try {
+          const svc = await server.getPrimaryService('heart_rate');
+          const ch = await svc.getCharacteristic('heart_rate_measurement');
+          ch.addEventListener('characteristicvaluechanged', ev => {
+            const bpm = parseHeartRateMeasurement(ev.target.value);
+            if (bpm > 0 && Date.now() - (state.hrLastBleTs || 0) > 5000) {
+              state.heartRateBpm = bpm;
+              state.hrLastMachineTs = Date.now();
+              renderMetrics();
+            }
+          });
+          await ch.startNotifications();
+          logBT('Cardio relayé par le tapis (service 0x180D) actif.');
+        } catch (_) {
+          logBT('Pas de service cardio 0x180D sur le tapis (le cardio passera par les données FTMS si disponible).');
+        }
+      }
+
       function handleFtmsTreadmill(event) {
         const dv = event.target.value;
         if (dv.byteLength < 4) return;
@@ -2186,6 +2207,23 @@
         if ((flags & 0x08) !== 0 && offset + 4 <= dv.byteLength) {
           state.inclinePct = dv.getInt16(offset, true) / 10;
           offset += 4;
+        }
+        if ((flags & 0x10) !== 0) offset += 4; // elevation gain + / −
+        if ((flags & 0x20) !== 0) offset += 1; // instantaneous pace
+        if ((flags & 0x40) !== 0) offset += 1; // average pace
+        if ((flags & 0x80) !== 0) offset += 5; // energy: total, per hour, per minute
+        if ((flags & 0x100) !== 0 && offset + 1 <= dv.byteLength) {
+          // Heart rate measured by the treadmill (chest strap / hand grips paired to the console)
+          const machineHr = dv.getUint8(offset);
+          offset += 1;
+          if (Date.now() - (state.hrLastBleTs || 0) > 5000) {
+            state.heartRateBpm = (machineHr >= 30 && machineHr <= 230) ? machineHr : 0;
+            state.hrLastMachineTs = Date.now();
+          }
+        }
+        if (!state.ftmsFlagsLogged || state.ftmsFlagsLogged !== flags) {
+          state.ftmsFlagsLogged = flags;
+          logBT(`RX FTMS données tapis : flags 0x${flags.toString(16)}${(flags & 0x100) ? ' (cardio inclus)' : ''} — ${toHex(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength))}`);
         }
 
         if (state.speedKmh >= 0.5 && !state.running) {
