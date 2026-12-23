@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cardio HUD — Tapis (FTMS / Domyos-TC) &amp; Rameur</title>
+  <title>Cardio HUD v9 — Domyos T520 (Mapping Défaut + Sélecteur Inclinaison + Écran Console) / FTMS &amp; Rameur</title>
   <style>
     :root {
       --accent: #ff6b00;
       --accent-glow: rgba(255, 107, 0, 0.35);
       --accent-soft: rgba(255, 107, 0, 0.16);
       --bg: #08090d;
-      --glass: rgba(14, 16, 24, 0.78);
-      --glass-strong: rgba(12, 14, 21, 0.92);
+      --glass: rgba(14, 16, 24, 0.84);
+      --glass-strong: rgba(12, 14, 21, 0.95);
       --border: rgba(255, 255, 255, 0.11);
       --text: #f5f7fa;
       --muted: #98a2b3;
@@ -120,7 +120,7 @@
 
     .welcome-card {
       width: 100%;
-      max-width: 660px;
+      max-width: 680px;
       background: var(--glass-strong);
       border: 1px solid var(--border);
       border-radius: 22px;
@@ -286,8 +286,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1 1 240px;
-      min-width: 200px;
+      flex: 1 1 220px;
+      min-width: 180px;
     }
 
     .input-pill, .select-pill {
@@ -303,7 +303,7 @@
 
     .input-pill {
       flex: 1;
-      min-width: 120px;
+      min-width: 110px;
     }
 
     .input-pill:focus, .select-pill:focus {
@@ -311,7 +311,7 @@
     }
 
     .select-pill {
-      max-width: 190px;
+      max-width: 180px;
       cursor: pointer;
     }
 
@@ -352,6 +352,29 @@
     .btn-accent:hover {
       filter: brightness(1.08);
       background: var(--accent);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      font-weight: 700;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.36);
+    }
+
+    .btn-ok {
+      border-color: rgba(34, 197, 94, 0.65);
+      background: rgba(34, 197, 94, 0.16);
+      color: #dcfce7;
+    }
+
+    .btn-warn {
+      border-color: rgba(245, 158, 11, 0.7);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fef3c7;
     }
 
     .btn-bt {
@@ -403,11 +426,11 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 18px;
-      flex: 1 1 520px;
+      flex: 1 1 500px;
     }
 
     .metric {
-      min-width: 84px;
+      min-width: 82px;
     }
 
     .metric-label {
@@ -440,6 +463,13 @@
       color: var(--muted);
     }
 
+    .metric-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .controls-row {
       display: flex;
       flex-wrap: wrap;
@@ -466,13 +496,13 @@
     }
 
     .step-btn {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 1.05rem;
       font-weight: 700;
       cursor: pointer;
       display: grid;
@@ -480,7 +510,7 @@
     }
 
     .step-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
     }
 
     .btn-strava {
@@ -500,7 +530,7 @@
       top: 68px;
       right: 16px;
       z-index: 60;
-      max-width: 340px;
+      max-width: 380px;
       padding: 10px 14px;
       border-radius: 12px;
       background: rgba(14, 18, 28, 0.94);
@@ -519,18 +549,18 @@
       transform: translateY(0);
     }
 
-    /* Debug BT Drawer */
+    /* Debug & Key Mapper Drawer */
     #debug-panel {
       position: fixed;
       right: 14px;
-      bottom: 124px;
+      bottom: 128px;
       z-index: 40;
-      width: min(420px, calc(100vw - 28px));
-      max-height: 280px;
+      width: min(620px, calc(100vw - 28px));
+      max-height: 510px;
       display: none;
       flex-direction: column;
       border-radius: 14px;
-      background: rgba(10, 12, 18, 0.94);
+      background: rgba(10, 12, 18, 0.96);
       border: 1px solid var(--border);
       backdrop-filter: blur(14px);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
@@ -543,23 +573,124 @@
 
     .debug-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
       font-size: 0.8rem;
       font-weight: 700;
     }
 
+    .debug-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .incline-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 212, 255, 0.06);
+      font-size: 0.76rem;
+    }
+
+    .incline-box label {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .select-xs {
+      height: 27px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.55);
+      color: var(--text);
+      padding: 0 8px;
+      font-size: 0.74rem;
+      outline: none;
+      flex: 1 1 220px;
+      cursor: pointer;
+    }
+
+    .keymap-box {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 107, 0, 0.05);
+      font-size: 0.76rem;
+    }
+
+    .keymap-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .keymap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 6px;
+    }
+
+    .keymap-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    .keymap-item span {
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    .keymap-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .keymap-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.76rem;
+    }
+
+    .btn-xs {
+      height: 25px;
+      padding: 0 7px;
+      font-size: 0.72rem;
+      border-radius: 7px;
+    }
+
     #debug-log {
       padding: 10px 12px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       line-height: 1.45;
       color: #cbd5e1;
       white-space: pre-wrap;
       word-break: break-word;
+      min-height: 110px;
     }
 
     @media (max-width: 820px) {
@@ -597,7 +728,7 @@
     <div class="compact-title" id="compact-title">Mode HUD Compact — Tapis</div>
     <div class="compact-sub">
       Idéal si tu regardes YouTube en écran scindé (Split View) ou dans une fenêtre séparée.
-      Ton tableau de bord et ton enregistrement Strava continuent de tourner en temps réel ci-dessous.
+      La connexion Bluetooth, l'affichage console, tes boutons physiques T520 et ton export Strava restent actifs ci-dessous.
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
       <button class="btn btn-accent" id="btn-open-popup-alt">Ouvrir YouTube en Pop-up</button>
@@ -608,19 +739,18 @@
   <!-- Welcome Mode Selector -->
   <div id="welcome-overlay">
     <div class="welcome-card">
-      <div class="welcome-badge">⚡ Web Bluetooth Hybride : FTMS + Domyos-TC • Export Strava .TCX</div>
+      <div class="welcome-badge">⚡ Cardio HUD v9 — Domyos T520 (Mapping Défaut + Sélecteur Inclinaison + Écran Console)</div>
       <h1>Choisis ton appareil</h1>
       <p>
-        Connecte ton tapis Decathlon (<strong>Domyos-TC / T520</strong> ou FTMS) ou ton rameur Bluetooth,
-        lance une vidéo YouTube en plein écran et exporte ta séance vers Strava.
+        Connecte ton tapis <strong>Domyos T520</strong> (boutons physiques pré-mappés par défaut pour PC &amp; iPad + sélecteur de format d'inclinaison)
+        ou ton rameur Bluetooth, lance une vidéo YouTube et exporte vers Strava.
       </p>
       <div class="mode-grid">
         <button class="mode-choice treadmill" data-start-mode="treadmill">
           <span class="mode-icon">🏃</span>
           <div class="mode-name">Tapis de course</div>
           <div class="mode-desc">
-            Compatible <strong>Domyos-TC (protocole Decathlon)</strong> &amp; FTMS standard.
-            Vitesse, allure, distance, inclinaison &amp; calories.
+            <strong>Domyos T520 v9</strong> : touches physiques pré-configurées (<code>0x08/09</code> Vit, <code>0x0c/0d</code> Inc, <code>0x06/07</code> Start/Stop) + sélecteur de protocole inclinaison.
           </div>
         </button>
         <button class="mode-choice rower" data-start-mode="rower">
@@ -666,24 +796,101 @@
         <span id="bt-label">Connecter Tapis (BT)</span>
       </button>
 
-      <button class="btn" id="btn-bt-all" title="Afficher tous les appareils Bluetooth à proximité si ton tapis n'apparaît pas">Scan +</button>
-      <button class="btn" id="btn-debug" title="Afficher les logs Bluetooth">Log BT</button>
+      <button class="btn" id="btn-bt-all" title="Afficher tous les appareils Bluetooth à proximité">Scan +</button>
+      <button class="btn btn-bt" id="btn-hr" title="Connecter une ceinture/montre cardio Bluetooth (service Heart Rate)">
+        <span class="status-dot"></span>
+        <span id="hr-label">❤ Cardio (BT)</span>
+      </button>
+      <button class="btn" id="btn-debug" title="Logs Bluetooth, format inclinaison et mapping des boutons">Touches / Log</button>
       <button class="btn" id="btn-fullscreen" title="Plein écran">⛶</button>
     </div>
 
     <button id="toggle-top-btn" title="Masquer / Afficher la barre du haut">▲</button>
   </div>
 
-  <!-- Debug Panel -->
+  <!-- Debug, Incline Format & Key Mapper Panel -->
   <div id="debug-panel">
     <div class="debug-head">
-      <span>Console Bluetooth (FTMS / Domyos-TC)</span>
+      <span>Console v9 (Domyos T520 — Inclinaison &amp; Boutons Physiques)</span>
       <div style="display:flex; gap:6px;">
-        <button class="btn" id="btn-debug-clear" style="height:26px; padding:0 8px; font-size:0.75rem;">Effacer</button>
-        <button class="btn" id="btn-debug-close" style="height:26px; padding:0 8px; font-size:0.75rem;">✕</button>
+        <button class="btn btn-xs" id="btn-debug-clear">Effacer</button>
+        <button class="btn btn-xs" id="btn-debug-close">✕</button>
       </div>
     </div>
-    <div id="debug-log">Prêt. Clique sur « Connecter Tapis (BT) » ou « Scan + ».\n</div>
+
+    <div class="debug-actions">
+      <button class="btn btn-xs btn-ok" id="btn-toggle-display">Écran tapis (f0 cb) : ON</button>
+      <button class="btn btn-xs btn-ok" id="btn-toggle-phys">Boutons physiques : ON</button>
+      <button class="btn btn-xs" id="btn-reset-keymap" title="Rétablir le mapping T520 par défaut">Reset T520</button>
+    </div>
+
+    <!-- Incline Format Selector -->
+    <div class="incline-box">
+      <label for="incline-mode-select">Format inclinaison :</label>
+      <select id="incline-mode-select" class="select-xs">
+        <option value="qz_b1314_tenths">Mode QZ — Octets [13..14] = % × 10 + vitesse [4..5] (réf. QDomyos-Zwift)</option>
+        <option value="b23_offset100">Mode A — Octets [2..3] = 100 + % (ex: 00 66)</option>
+        <option value="b23_tenths">Mode B — Octets [2..3] = % × 10 (ex: 00 14)</option>
+        <option value="b23_raw">Mode C — Octets [2..3] = % brut (ex: 00 02)</option>
+        <option value="b1011_offset100">Mode D — Octets [10..11] = 100 + % (ex: 00 66)</option>
+        <option value="b67_offset100">Mode E — Octets [6..7] = 100 + % (ex: 00 66)</option>
+      </select>
+      <button class="btn btn-xs btn-accent" id="btn-test-inc" title="Envoie immédiatement une consigne d'inclinaison à 3% dans le mode choisi">Tester 3%</button>
+    </div>
+
+    <!-- Physical Button Mapper (T520 defaults) -->
+    <div class="keymap-box">
+      <div class="keymap-title">
+        <span>Boutons physiques T520 (octet f[22])</span>
+        <span id="last-key-badge" style="color:var(--accent); font-family:monospace;">Dernière touche : —</span>
+      </div>
+      <div class="keymap-grid">
+        <div class="keymap-item">
+          <span>Vitesse +</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-speedUp">0x08</span>
+            <button class="btn btn-xs" data-learn="speedUp">Apprendre</button>
+          </div>
+        </div>
+        <div class="keymap-item">
+          <span>Vitesse −</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-speedDown">0x09</span>
+            <button class="btn btn-xs" data-learn="speedDown">Apprendre</button>
+          </div>
+        </div>
+        <div class="keymap-item">
+          <span>Inclinaison +</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-incUp">0x0c</span>
+            <button class="btn btn-xs" data-learn="incUp">Apprendre</button>
+          </div>
+        </div>
+        <div class="keymap-item">
+          <span>Inclinaison −</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-incDown">0x0d</span>
+            <button class="btn btn-xs" data-learn="incDown">Apprendre</button>
+          </div>
+        </div>
+        <div class="keymap-item">
+          <span>Start / Pause</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-startStop">0x06</span>
+            <button class="btn btn-xs" data-learn="startStop">Apprendre</button>
+          </div>
+        </div>
+        <div class="keymap-item">
+          <span>Stop dédié</span>
+          <div class="keymap-row">
+            <span class="keymap-code" id="km-stopOnly">0x07</span>
+            <button class="btn btn-xs" data-learn="stopOnly">Apprendre</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="debug-log">Prêt (v9 — Mapping T520 par défaut + Sélecteur de format d'inclinaison actif).\n</div>
   </div>
 
   <!-- Toast Notification -->
@@ -691,9 +898,7 @@
 
   <!-- Bottom HUD -->
   <div id="hud">
-    <div class="metrics-row" id="metrics-row">
-      <!-- Populated dynamically based on mode -->
-    </div>
+    <div class="metrics-row" id="metrics-row"></div>
 
     <div class="controls-row">
       <div class="stepper" id="stepper-1">
@@ -709,8 +914,9 @@
       </div>
 
       <button class="btn btn-accent" id="btn-start-pause">▶ Démarrer</button>
+      <button class="btn btn-danger" id="btn-stop-tape" title="Arrêter la bande du tapis">⏹ Stop</button>
       <button class="btn" id="btn-reset" title="Réinitialiser la séance">↺</button>
-      <button class="btn btn-strava" id="btn-export">⬇ Export Strava (.TCX)</button>
+      <button class="btn btn-strava" id="btn-export">⬇ Strava (.TCX)</button>
     </div>
   </div>
 
@@ -723,15 +929,38 @@
       const FTMS_TREADMILL_CHAR = 0x2acd;
       const FTMS_ROWER_CHAR = 0x2ad1;
 
-      // Domyos-TC / Decathlon proprietary BLE UART (Microchip ISSC)
       const DOMYOS_SERVICE = '49535343-fe7d-4ae5-8fa9-9fafd205e455';
       const DOMYOS_NOTIFY_CHAR = '49535343-1e4d-4bd9-ba61-23c647249616';
       const DOMYOS_WRITE_CHAR = '49535343-8841-43f4-a8d4-ecbe34729bb3';
 
+      // Domyos-TC handshake frames
       const DOMYOS_INIT_1 = new Uint8Array([0xf0, 0xc8, 0x01, 0xb9]);
+      const DOMYOS_STOP_TAPE = new Uint8Array([0xf0, 0xc8, 0x00, 0xb8]);
       const DOMYOS_INIT_2 = new Uint8Array([0xf0, 0xc9, 0xb9]);
-      const DOMYOS_INIT_START = new Uint8Array([0xf0, 0xa3, 0x93]);
+      const DOMYOS_INIT_A3 = new Uint8Array([0xf0, 0xa3, 0x93]);
+      const DOMYOS_INIT_A4 = new Uint8Array([0xf0, 0xa4, 0x94]);
+      const DOMYOS_INIT_A5 = new Uint8Array([0xf0, 0xa5, 0x95]);
+      const DOMYOS_INIT_AB = new Uint8Array([0xf0, 0xab, 0x9b]);
+      const DOMYOS_INIT_C4 = new Uint8Array([0xf0, 0xc4, 0x03, 0xb7]);
       const DOMYOS_POLL = new Uint8Array([0xf0, 0xac, 0x9c]);
+      const DOMYOS_UNLOCK_CONSOLE = new Uint8Array([0xf0, 0xc8, 0x00, 0xb8]);
+
+      // Confirmed Domyos T520 (domyos-tc-1518) physical button codes
+      const DEFAULT_KEYMAP = {
+        speedUp: 0x08,
+        speedDown: 0x09,
+        incUp: 0x0c,
+        incDown: 0x0d,
+        startStop: 0x06,
+        stopOnly: 0x07
+      };
+
+      const KEYMAP_STORAGE_KEY = 'cardio_hud_domyos_keymap_v9';
+      // T520 console speed shortcut keys (km/h)
+      const SPEED_PRESET_KEYS = { 0x17: 16, 0x16: 13, 0x11: 10, 0x10: 8, 0x0f: 5, 0x0e: 3 };
+      // T520 console incline shortcut keys (%)
+      const INCLINE_PRESET_KEYS = { 0x1b: 10, 0x1a: 8, 0x15: 6, 0x14: 4, 0x13: 2, 0x12: 0 };
+      const INCLINE_MODE_STORAGE_KEY = 'cardio_hud_domyos_inc_mode_v10';
 
       const PRESETS = {
         treadmill: [
@@ -749,8 +978,24 @@
       // ============================================================
       // STATE
       // ============================================================
+      function loadSavedKeymap() {
+        try {
+          const raw = localStorage.getItem(KEYMAP_STORAGE_KEY);
+          if (raw) return { ...DEFAULT_KEYMAP, ...JSON.parse(raw) };
+        } catch (_) {}
+        return { ...DEFAULT_KEYMAP };
+      }
+
+      function loadSavedInclineMode() {
+        try {
+          const v = localStorage.getItem(INCLINE_MODE_STORAGE_KEY);
+          if (v) return v;
+        } catch (_) {}
+        return 'qz_b1314_tenths';
+      }
+
       const state = {
-        mode: 'treadmill', // 'treadmill' | 'rower'
+        mode: 'treadmill',
         running: false,
         startTimeIso: null,
         elapsedSec: 0,
@@ -758,20 +1003,19 @@
         calories: 0,
         elevationGain: 0,
 
-        // Treadmill metrics
         speedKmh: 0,
         inclinePct: 0,
+        targetSpeedKmh: 0,
+        targetInclinePct: 0,
+        beltActive: false,
+        lastCommandTs: 0,
 
-        // Rower metrics
-        pace500Sec: 0, // seconds per 500m
+        pace500Sec: 0,
         spm: 0,
         watts: 0,
         strokes: 0,
 
-        // Trackpoints for TCX export
         trackpoints: [],
-
-        // YouTube
         videoId: 'LXb3EKWsInQ',
         compact: false,
 
@@ -782,8 +1026,19 @@
         btNotifyChar: null,
         btWriteChar: null,
         domyosPollTimer: null,
+        domyosDisplayTimer: null,
+        domyosDisplayEnabled: true,
+        physicalButtonsEnabled: true,
+        inclineMode: loadSavedInclineMode(),
+        keymap: loadSavedKeymap(),
+        learningAction: null,
+        lastKeyCode: 0,
         domyosBuffer: [],
-        domyosFrameCount: 0
+        domyosFrameCount: 0,
+        lastDomyosFrame: null,
+        writeQueue: Promise.resolve(),
+        pollInFlight: false,
+        displayInFlight: false
       };
 
       // ============================================================
@@ -810,6 +1065,12 @@
         btnDebug: document.getElementById('btn-debug'),
         debugPanel: document.getElementById('debug-panel'),
         debugLog: document.getElementById('debug-log'),
+        btnToggleDisplay: document.getElementById('btn-toggle-display'),
+        btnTogglePhys: document.getElementById('btn-toggle-phys'),
+        btnResetKeymap: document.getElementById('btn-reset-keymap'),
+        inclineModeSelect: document.getElementById('incline-mode-select'),
+        btnTestInc: document.getElementById('btn-test-inc'),
+        lastKeyBadge: document.getElementById('last-key-badge'),
         btnDebugClear: document.getElementById('btn-debug-clear'),
         btnDebugClose: document.getElementById('btn-debug-close'),
         btnFullscreen: document.getElementById('btn-fullscreen'),
@@ -821,6 +1082,7 @@
         step2Minus: document.getElementById('step2-minus'),
         step2Plus: document.getElementById('step2-plus'),
         btnStartPause: document.getElementById('btn-start-pause'),
+        btnStopTape: document.getElementById('btn-stop-tape'),
         btnReset: document.getElementById('btn-reset'),
         btnExport: document.getElementById('btn-export'),
         toast: document.getElementById('toast')
@@ -829,7 +1091,9 @@
       // ============================================================
       // UTILITIES
       // ============================================================
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
       let toastTimer = null;
+
       function showToast(msg) {
         el.toast.textContent = msg;
         el.toast.classList.add('show');
@@ -847,14 +1111,27 @@
         return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
       }
 
+      function hexByte(b) {
+        return '0x' + (b & 0xff).toString(16).padStart(2, '0');
+      }
+
+      function diffFrames(prev, curr) {
+        if (!prev) return '';
+        const diffs = [];
+        for (let i = 0; i < curr.length; i++) {
+          if (prev[i] !== curr[i]) {
+            diffs.push(`Δ[${i}]:${prev[i].toString(16).padStart(2, '0')}→${curr[i].toString(16).padStart(2, '0')}`);
+          }
+        }
+        return diffs.join(' ');
+      }
+
       function formatDuration(totalSec) {
         const s = Math.floor(totalSec);
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
         const sec = s % 60;
-        if (h > 0) {
-          return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-        }
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
         return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
       }
 
@@ -881,16 +1158,32 @@
         if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
         try {
           const url = new URL(trimmed);
-          if (url.hostname.includes('youtu.be')) {
-            return url.pathname.replace('/', '').slice(0, 11);
-          }
-          if (url.searchParams.has('v')) {
-            return url.searchParams.get('v').slice(0, 11);
-          }
+          if (url.hostname.includes('youtu.be')) return url.pathname.replace('/', '').slice(0, 11);
+          if (url.searchParams.has('v')) return url.searchParams.get('v').slice(0, 11);
           const embedMatch = url.pathname.match(/\/(embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
           if (embedMatch) return embedMatch[2];
         } catch (_) {}
         return null;
+      }
+
+      function saveKeymap() {
+        try {
+          localStorage.setItem(KEYMAP_STORAGE_KEY, JSON.stringify(state.keymap));
+        } catch (_) {}
+        renderKeymapUI();
+      }
+
+      function renderKeymapUI() {
+        ['speedUp', 'speedDown', 'incUp', 'incDown', 'startStop', 'stopOnly'].forEach(action => {
+          const codeEl = document.getElementById(`km-${action}`);
+          const btnEl = document.querySelector(`[data-learn="${action}"]`);
+          if (codeEl) codeEl.textContent = hexByte(state.keymap[action]);
+          if (btnEl) {
+            const active = state.learningAction === action;
+            btnEl.textContent = active ? 'Appuie...' : 'Apprendre';
+            btnEl.classList.toggle('btn-warn', active);
+          }
+        });
       }
 
       // ============================================================
@@ -900,17 +1193,14 @@
         if (!videoId) return;
         state.videoId = videoId;
         el.ytInput.value = `https://www.youtube.com/watch?v=${videoId}`;
-        const src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&rel=0&modestbranding=1&playsinline=1`;
-        el.ytFrame.src = src;
+        el.ytFrame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&rel=0&modestbranding=1&playsinline=1`;
         showToast('Vidéo YouTube chargée !');
       }
 
       function openYouTubePopup() {
         const url = `https://www.youtube.com/watch?v=${state.videoId || 'LXb3EKWsInQ'}`;
         const win = window.open(url, 'CardioHUD_YouTube', 'width=1100,height=660,noopener');
-        if (!win) {
-          showToast('Pop-up bloquée par le navigateur : autorise les fenêtres pop-up.');
-        }
+        if (!win) showToast('Pop-up bloquée par le navigateur.');
       }
 
       function toggleCompact(force) {
@@ -928,6 +1218,7 @@
             <div class="metric primary">
               <div class="metric-label">Vitesse</div>
               <div class="metric-val"><span id="m-speed">0.0</span><span class="metric-unit">km/h</span></div>
+              <div class="metric-sub" id="m-speed-target"></div>
             </div>
             <div class="metric">
               <div class="metric-label">Allure</div>
@@ -944,15 +1235,21 @@
             <div class="metric primary">
               <div class="metric-label">Inclinaison</div>
               <div class="metric-val"><span id="m-inc">0.0</span><span class="metric-unit">%</span></div>
+              <div class="metric-sub" id="m-inc-target"></div>
             </div>
             <div class="metric">
               <div class="metric-label">Calories</div>
               <div class="metric-val"><span id="m-cal">0</span><span class="metric-unit">kcal</span></div>
             </div>
+            <div class="metric">
+              <div class="metric-label">Cardio</div>
+              <div class="metric-val"><span id="m-hr">--</span><span class="metric-unit">bpm</span></div>
+            </div>
           `;
           el.step1Lbl.textContent = 'VIT.';
           el.step2Lbl.textContent = 'INC.';
           el.compactTitle.textContent = 'Mode HUD Compact — Tapis';
+          el.btnStopTape.style.display = 'inline-flex';
         } else {
           el.metricsRow.innerHTML = `
             <div class="metric primary">
@@ -983,10 +1280,15 @@
               <div class="metric-label">Calories</div>
               <div class="metric-val"><span id="m-cal">0</span><span class="metric-unit">kcal</span></div>
             </div>
+            <div class="metric">
+              <div class="metric-label">Cardio</div>
+              <div class="metric-val"><span id="m-hr">--</span><span class="metric-unit">bpm</span></div>
+            </div>
           `;
           el.step1Lbl.textContent = 'WATTS';
           el.step2Lbl.textContent = 'SPM';
           el.compactTitle.textContent = 'Mode HUD Compact — Rameur';
+          el.btnStopTape.style.display = 'none';
         }
       }
 
@@ -1013,9 +1315,7 @@
       }
 
       function setMode(newMode) {
-        if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
-          disconnectBT();
-        }
+        if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) disconnectBT();
         state.mode = newMode;
         document.body.classList.toggle('mode-treadmill', newMode === 'treadmill');
         document.body.classList.toggle('mode-rower', newMode === 'rower');
@@ -1033,16 +1333,32 @@
         const calEl = document.getElementById('m-cal');
         if (timeEl) timeEl.textContent = formatDuration(state.elapsedSec);
         if (calEl) calEl.textContent = Math.round(state.calories);
+        const hrEl = document.getElementById('m-hr');
+        if (hrEl) hrEl.textContent = state.heartRateBpm > 0 ? Math.round(state.heartRateBpm) : '--';
 
         if (state.mode === 'treadmill') {
           const sp = document.getElementById('m-speed');
+          const spT = document.getElementById('m-speed-target');
           const pc = document.getElementById('m-pace');
           const ds = document.getElementById('m-dist');
           const inc = document.getElementById('m-inc');
+          const incT = document.getElementById('m-inc-target');
+
           if (sp) sp.textContent = state.speedKmh.toFixed(1);
           if (pc) pc.textContent = formatPaceFromSpeed(state.speedKmh);
           if (ds) ds.textContent = (state.distanceMeters / 1000).toFixed(2);
           if (inc) inc.textContent = state.inclinePct.toFixed(1);
+
+          if (spT) {
+            spT.textContent = (state.btProtocol === 'DOMYOS' && state.beltActive && Math.abs(state.targetSpeedKmh - state.speedKmh) >= 0.2)
+              ? `Cible : ${state.targetSpeedKmh.toFixed(1)} km/h`
+              : '';
+          }
+          if (incT) {
+            incT.textContent = (state.btProtocol === 'DOMYOS' && Math.abs(state.targetInclinePct - state.inclinePct) >= 0.5)
+              ? `Cible : ${state.targetInclinePct.toFixed(0)} %`
+              : '';
+          }
         } else {
           const p5 = document.getElementById('m-pace500');
           const spm = document.getElementById('m-spm');
@@ -1058,13 +1374,334 @@
       }
 
       // ============================================================
+      // DOMYOS-TC v9 PROTOCOL (CONFIRMED SPEED/START + SELECTABLE INCLINE)
+      // ============================================================
+      function buildDomyosControlFrame({ runBelt = null, speedKmh = null, inclinePct = null } = {}) {
+        const frame = new Uint8Array(23);
+        frame.fill(0xff);
+        frame[0] = 0xf0;
+        frame[1] = 0xad;
+
+        // Speed on bytes [4..5] (uint16 BE, 0.1 km/h => confirmed on Domyos-TC-1518)
+        if (speedKmh !== null) {
+          const s = Math.max(0, Math.min(220, Math.round(speedKmh * 10)));
+          frame[4] = (s >> 8) & 0xff;
+          frame[5] = s & 0xff;
+        }
+
+        // Incline encoded according to selected format
+        if (inclinePct !== null) {
+          const inc = Math.max(0, Math.min(15, Math.round(inclinePct)));
+          const mode = state.inclineMode;
+          if (mode === 'qz_b1314_tenths') {
+            const val = Math.round(Math.max(0, Math.min(15, Math.round(inclinePct * 2) / 2)) * 10);
+            frame[13] = (val >> 8) & 0xff;
+            frame[14] = val & 0xff;
+          } else if (mode === 'b23_offset100') {
+            const val = 100 + inc;
+            frame[2] = (val >> 8) & 0xff;
+            frame[3] = val & 0xff;
+          } else if (mode === 'b23_tenths') {
+            const val = inc * 10;
+            frame[2] = (val >> 8) & 0xff;
+            frame[3] = val & 0xff;
+          } else if (mode === 'b23_raw') {
+            frame[2] = 0x00;
+            frame[3] = inc & 0xff;
+          } else if (mode === 'b1011_offset100') {
+            const val = 100 + inc;
+            frame[10] = (val >> 8) & 0xff;
+            frame[11] = val & 0xff;
+          } else if (mode === 'b67_offset100') {
+            const val = 100 + inc;
+            frame[6] = (val >> 8) & 0xff;
+            frame[7] = val & 0xff;
+          }
+        }
+
+        // Byte 18: 0x01 = belt ON / run, 0x00 = belt OFF / stop
+        if (runBelt !== null) {
+          frame[18] = runBelt ? 0x01 : 0x00;
+        }
+
+        // Byte 22: checksum
+        let sum = 0;
+        for (let i = 0; i < 22; i++) sum = (sum + frame[i]) & 0xff;
+        frame[22] = sum;
+
+        return frame;
+      }
+
+      // Console LCD frame, layout from QDomyos-Zwift updateDisplay()
+      function buildDomyosDisplayFrame() {
+        const frame = new Uint8Array([
+          0xf0, 0xcb, 0x03, 0x00, 0x00, 0xff, 0x01, 0x00, 0x00, 0x02, 0x01, 0x00, 0x00, 0x00,
+          0x01, 0x00, 0x05, 0x01, 0x01, 0x00, 0x0c, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00
+        ]);
+
+        // [3..4] time: mm:ss, or hh:mm above 99:59
+        const elapsed = Math.max(0, Math.floor(state.elapsedSec));
+        if (elapsed > 5999) {
+          frame[3] = Math.floor(elapsed / 3600) & 0xff;
+          frame[4] = Math.floor(elapsed / 60) % 60;
+        } else {
+          frame[3] = Math.floor(elapsed / 60);
+          frame[4] = elapsed % 60;
+        }
+
+        // [7..8] distance, [9] number of decimals
+        const km = state.distanceMeters / 1000;
+        let distVal, decimals;
+        if (km < 10) { distVal = Math.round(km * 100); decimals = 2; }
+        else if (km < 100) { distVal = Math.round(km * 10); decimals = 1; }
+        else { distVal = Math.round(km); decimals = 0; }
+        distVal = Math.min(65535, distVal);
+        frame[7] = (distVal >> 8) & 0xff;
+        frame[8] = distVal & 0xff;
+        frame[9] = decimals;
+
+        // [12] heart rate
+        frame[12] = Math.max(0, Math.min(255, Math.round(state.heartRateBpm || 0)));
+
+        // [16] incline × 10, [20] speed × 10
+        frame[16] = Math.max(0, Math.min(255, Math.round(state.inclinePct * 10)));
+        frame[20] = Math.max(0, Math.min(255, Math.round(state.speedKmh * 10)));
+
+        // [23..24] calories
+        const kcal = Math.max(0, Math.min(65535, Math.round(state.calories)));
+        frame[23] = (kcal >> 8) & 0xff;
+        frame[24] = kcal & 0xff;
+
+        let sum = 0;
+        for (let i = 0; i < 26; i++) sum = (sum + frame[i]) & 0xff;
+        frame[26] = sum;
+
+        return frame;
+      }
+
+      function enqueueDomyosWrite(fn) {
+        state.writeQueue = state.writeQueue.then(fn).catch(err => {
+          logBT(`Erreur file BT : ${err.message || err}`);
+        });
+        return state.writeQueue;
+      }
+
+      async function writeBleChunk(char, bytes) {
+        if (!char || !state.btDevice || !state.btDevice.gatt.connected) return;
+        try {
+          if (char.properties && char.properties.writeWithoutResponse) {
+            await char.writeValueWithoutResponse(bytes);
+          } else {
+            await char.writeValue(bytes);
+          }
+        } catch (e) {
+          await char.writeValue(bytes);
+        }
+      }
+
+      function sendDomyosSplitPacket(frame, label = '') {
+        if (!state.btWriteChar || state.btProtocol !== 'DOMYOS') return Promise.resolve();
+        const part1 = frame.slice(0, 20);
+        const part2 = frame.slice(20);
+        return enqueueDomyosWrite(async () => {
+          if (label) logBT(`TX ${label} : ${toHex(frame)}`);
+          await writeBleChunk(state.btWriteChar, part1);
+          await sleep(40);
+          if (part2.length > 0) {
+            await writeBleChunk(state.btWriteChar, part2);
+            await sleep(40);
+          }
+        });
+      }
+
+      function sendDomyosShort(pkt, label) {
+        if (!state.btWriteChar || state.btProtocol !== 'DOMYOS') return Promise.resolve();
+        return enqueueDomyosWrite(async () => {
+          logBT(`TX ${label} : ${toHex(pkt)}`);
+          await writeBleChunk(state.btWriteChar, pkt);
+          await sleep(60);
+        });
+      }
+
+      function sendDomyosDisplayNow(logIt = false) {
+        if (!state.btWriteChar || state.btProtocol !== 'DOMYOS') return;
+        if (!logIt && state.displayInFlight) return;
+        state.displayInFlight = true;
+        const frame = buildDomyosDisplayFrame();
+        sendDomyosSplitPacket(frame, logIt ? 'DISPLAY (f0 cb)' : '').finally(() => {
+          state.displayInFlight = false;
+        });
+      }
+
+      function domyosStartTape(initialSpeed = null) {
+        const spd = initialSpeed !== null
+          ? initialSpeed
+          : (state.targetSpeedKmh >= 1.0 ? state.targetSpeedKmh : 1.0);
+        state.targetSpeedKmh = +spd.toFixed(1);
+        state.beltActive = true;
+        state.lastCommandTs = Date.now();
+
+        if (!state.running) {
+          state.running = true;
+          if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+          el.btnStartPause.textContent = '⏸ Pause';
+        }
+
+        // QZ re-arms the tape with f0 c8 01 after a f0 c8 00 stop
+        sendDomyosShort(DOMYOS_INIT_1, 'ARM TAPIS (f0 c8 01)');
+        const frame = buildDomyosControlFrame({
+          runBelt: true,
+          speedKmh: state.targetSpeedKmh,
+          inclinePct: state.targetInclinePct
+        });
+        sendDomyosSplitPacket(frame, `START (${state.targetSpeedKmh.toFixed(1)} km/h, ${state.targetInclinePct.toFixed(0)}%)`);
+        showToast(`Tapis démarré (${state.targetSpeedKmh.toFixed(1)} km/h)`);
+        renderMetrics();
+      }
+
+      function domyosStopTape() {
+        state.beltActive = false;
+        state.targetSpeedKmh = 0;
+        state.lastCommandTs = Date.now();
+
+        // Dedicated stop command used by QDomyos-Zwift, followed by the speed-0 frame
+        sendDomyosShort(DOMYOS_STOP_TAPE, 'STOP TAPIS (f0 c8 00)');
+        const frame = buildDomyosControlFrame({
+          runBelt: false,
+          speedKmh: 0
+        });
+        sendDomyosSplitPacket(frame, 'STOP TAPIS (byte18=00)');
+
+        if (state.running) {
+          state.running = false;
+          el.btnStartPause.textContent = '▶ Démarrer';
+        }
+        showToast('Tapis arrêté.');
+        renderMetrics();
+      }
+
+      function domyosSetSpeed(newSpeed) {
+        const clamped = Math.max(0, Math.min(18, +newSpeed.toFixed(1)));
+        state.targetSpeedKmh = clamped;
+        state.lastCommandTs = Date.now();
+
+        if (clamped < 0.5) {
+          domyosStopTape();
+          return;
+        }
+        if (!state.beltActive) {
+          domyosStartTape(clamped);
+          return;
+        }
+
+        const frame = buildDomyosControlFrame({
+          runBelt: true,
+          speedKmh: clamped
+        });
+        sendDomyosSplitPacket(frame, `VITESSE ${clamped.toFixed(1)} km/h`);
+        renderMetrics();
+      }
+
+      function domyosSetIncline(newInc) {
+        const qzMode = state.inclineMode === 'qz_b1314_tenths';
+        const clamped = qzMode
+          ? Math.max(0, Math.min(12, Math.round(newInc * 2) / 2))
+          : Math.max(0, Math.min(12, Math.round(newInc)));
+        state.targetInclinePct = clamped;
+        state.lastCommandTs = Date.now();
+
+        // QZ reference frame: speed always present at [4..5], run flag [18] left at 0xff
+        const frame = qzMode
+          ? buildDomyosControlFrame({
+              runBelt: null,
+              speedKmh: state.beltActive ? (state.targetSpeedKmh || state.speedKmh) : state.speedKmh,
+              inclinePct: clamped
+            })
+          : buildDomyosControlFrame({
+              runBelt: state.beltActive,
+              speedKmh: state.beltActive ? state.targetSpeedKmh : null,
+              inclinePct: clamped
+            });
+        sendDomyosSplitPacket(frame, `INCLINAISON ${clamped}% [${state.inclineMode}]`);
+        renderMetrics();
+      }
+
+      // ============================================================
+      // PHYSICAL BUTTONS HANDLER (f[22] rising edge)
+      // ============================================================
+      function handlePhysicalKey(keyCode) {
+        el.lastKeyBadge.textContent = `Dernière touche : ${hexByte(keyCode)}`;
+
+        if (state.learningAction) {
+          const act = state.learningAction;
+          state.keymap[act] = keyCode;
+          state.learningAction = null;
+          saveKeymap();
+          logBT(`Touche ${hexByte(keyCode)} associée à "${act}" !`);
+          showToast(`Touche ${hexByte(keyCode)} enregistrée !`);
+          return;
+        }
+
+        if (!state.physicalButtonsEnabled) return;
+
+        const km = state.keymap;
+        if (keyCode === km.speedUp) {
+          const base = state.beltActive ? (state.targetSpeedKmh || state.speedKmh) : 0.5;
+          const next = state.beltActive ? Math.min(18, +(base + 0.5).toFixed(1)) : 1.0;
+          logBT(`Bouton physique ${hexByte(keyCode)} → Vitesse + (${next.toFixed(1)} km/h)`);
+          domyosSetSpeed(next);
+        } else if (keyCode === km.speedDown) {
+          const base = state.targetSpeedKmh || state.speedKmh;
+          const next = Math.max(0, +(base - 0.5).toFixed(1));
+          logBT(`Bouton physique ${hexByte(keyCode)} → Vitesse − (${next.toFixed(1)} km/h)`);
+          domyosSetSpeed(next);
+        } else if (keyCode === km.incUp) {
+          const next = Math.min(12, Math.round(state.targetInclinePct) + 1);
+          logBT(`Bouton physique ${hexByte(keyCode)} → Inclinaison + (${next}%)`);
+          domyosSetIncline(next);
+        } else if (keyCode === km.incDown) {
+          const next = Math.max(0, Math.round(state.targetInclinePct) - 1);
+          logBT(`Bouton physique ${hexByte(keyCode)} → Inclinaison − (${next}%)`);
+          domyosSetIncline(next);
+        } else if (keyCode === km.startStop) {
+          logBT(`Bouton physique ${hexByte(keyCode)} → ${state.beltActive ? 'Stop' : 'Start'}`);
+          if (state.beltActive) domyosStopTape();
+          else domyosStartTape(1.0);
+        } else if (keyCode === km.stopOnly) {
+          logBT(`Bouton physique ${hexByte(keyCode)} → Stop dédié`);
+          domyosStopTape();
+        } else if (SPEED_PRESET_KEYS[keyCode] !== undefined) {
+          const preset = SPEED_PRESET_KEYS[keyCode];
+          if (!state.beltActive) {
+            logBT(`Bouton physique ${hexByte(keyCode)} → Vitesse ${preset} km/h ignorée (bande arrêtée, appuie sur Start d'abord)`);
+            return;
+          }
+          logBT(`Bouton physique ${hexByte(keyCode)} → Vitesse ${preset} km/h`);
+          domyosSetSpeed(preset);
+        } else if (INCLINE_PRESET_KEYS[keyCode] !== undefined) {
+          const preset = INCLINE_PRESET_KEYS[keyCode];
+          logBT(`Bouton physique ${hexByte(keyCode)} → Inclinaison ${preset} %`);
+          domyosSetIncline(preset);
+        } else {
+          logBT(`Bouton physique non mappé : ${hexByte(keyCode)} (clique "Apprendre" pour l'associer)`);
+        }
+      }
+
+      // ============================================================
       // SESSION TIMER & SIMULATION LOOP (1 Hz)
       // ============================================================
       function toggleStartPause() {
-        state.running = !state.running;
-        if (state.running && !state.startTimeIso) {
-          state.startTimeIso = new Date().toISOString();
+        if (state.mode === 'treadmill' && state.btProtocol === 'DOMYOS') {
+          if (!state.beltActive) {
+            domyosStartTape();
+          } else {
+            domyosStopTape();
+          }
+          return;
         }
+
+        state.running = !state.running;
+        if (state.running && !state.startTimeIso) state.startTimeIso = new Date().toISOString();
         el.btnStartPause.textContent = state.running ? '⏸ Pause' : '▶ Démarrer';
       }
 
@@ -1079,6 +1716,8 @@
         if (!state.btProtocol) {
           state.speedKmh = 0;
           state.inclinePct = 0;
+          state.targetSpeedKmh = 0;
+          state.targetInclinePct = 0;
           state.watts = 0;
           state.spm = 0;
           state.pace500Sec = 0;
@@ -1101,11 +1740,9 @@
           if (state.inclinePct > 0 && speedMs > 0) {
             state.elevationGain += speedMs * (state.inclinePct / 100);
           }
-          // Approx kcal/s for running/walking (~1 kcal/kg/km, default 72kg + incline factor)
           const inclineFactor = 1 + Math.max(0, state.inclinePct) * 0.045;
           state.calories += (speedMs / 1000) * 72 * inclineFactor;
         } else {
-          // Derive pace from watts if pace not directly set: Watts = 2.80 / (pace_per_meter)^3
           if (state.watts > 0) {
             const pacePerMeter = Math.cbrt(2.80 / state.watts);
             state.pace500Sec = pacePerMeter * 500;
@@ -1115,13 +1752,8 @@
             speedMs = 0;
           }
           state.distanceMeters += speedMs;
-          if (state.spm > 0) {
-            state.strokes += state.spm / 60;
-          }
-          // Rowing kcal/s approximation: ((watts * 4) + 300) / 3600
-          if (state.watts > 0) {
-            state.calories += ((state.watts * 4) + 300) / 3600;
-          }
+          if (state.spm > 0) state.strokes += state.spm / 60;
+          if (state.watts > 0) state.calories += ((state.watts * 4) + 300) / 3600;
         }
 
         state.trackpoints.push({
@@ -1130,14 +1762,15 @@
           altitudeMeters: state.elevationGain,
           speedMs,
           watts: state.watts,
-          cadence: state.spm
+          cadence: state.spm,
+          heartRate: state.heartRateBpm || 0
         });
 
         renderMetrics();
       }, 1000);
 
       // ============================================================
-      // WEB BLUETOOTH — HYBRID FTMS + DOMYOS-TC
+      // WEB BLUETOOTH — HYBRID FTMS + DOMYOS-TC v9
       // ============================================================
       async function connectBluetooth(scanAll = false) {
         if (!navigator.bluetooth) {
@@ -1147,41 +1780,32 @@
         }
 
         try {
-          let options;
-          if (scanAll) {
-            options = {
-              acceptAllDevices: true,
-              optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE]
-            };
-            logBT('Ouverture du sélecteur Bluetooth (mode Scan étendu : tous appareils)...');
-          } else {
-            options = {
-              filters: [
-                { services: [FTMS_SERVICE] },
-                { services: [DOMYOS_SERVICE] },
-                { namePrefix: 'Domyos' },
-                { namePrefix: 'domyos' },
-                { namePrefix: 'DOMYOS' },
-                { namePrefix: 'Concept2' },
-                { namePrefix: 'PM5' }
-              ],
-              optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE]
-            };
-            logBT('Recherche FTMS (0x1826) + Domyos-TC (ISSC / préfixe Domyos)...');
-          }
+          const options = scanAll
+            ? { acceptAllDevices: true, optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE] }
+            : {
+                filters: [
+                  { services: [FTMS_SERVICE] },
+                  { services: [DOMYOS_SERVICE] },
+                  { namePrefix: 'Domyos' },
+                  { namePrefix: 'domyos' },
+                  { namePrefix: 'DOMYOS' },
+                  { namePrefix: 'Concept2' },
+                  { namePrefix: 'PM5' }
+                ],
+                optionalServices: [FTMS_SERVICE, DOMYOS_SERVICE]
+              };
 
+          logBT(scanAll ? 'Scan étendu (tous appareils)...' : 'Recherche FTMS + Domyos-TC...');
           const device = await navigator.bluetooth.requestDevice(options);
           state.btDevice = device;
-          logBT(`Appareil sélectionné : "${device.name || 'Sans nom'}" (id: ${device.id})`);
+          logBT(`Appareil sélectionné : "${device.name || 'Sans nom'}"`);
 
           device.addEventListener('gattserverdisconnected', onDisconnected);
-
           showToast(`Connexion à ${device.name || 'appareil'}...`);
           const server = await device.gatt.connect();
           state.btServer = server;
-          logBT('Serveur GATT connecté. Détection du protocole...');
+          logBT('Serveur GATT connecté.');
 
-          // 1. Try FTMS first
           let connectedProto = false;
           try {
             const ftmsService = await server.getPrimaryService(FTMS_SERVICE);
@@ -1194,12 +1818,11 @@
             state.btNotifyChar = char;
             state.btProtocol = 'FTMS';
             connectedProto = true;
-            logBT(`Protocole FTMS actif (caractéristique 0x${charUuid.toString(16)}).`);
-          } catch (ftmsErr) {
-            logBT(`FTMS non disponible sur cet appareil (${ftmsErr.message}). Tentative Domyos-TC...`);
+            logBT(`Protocole FTMS actif (0x${charUuid.toString(16)}).`);
+          } catch (_) {
+            logBT('FTMS absent. Passage au protocole Domyos-TC v9...');
           }
 
-          // 2. Fallback to Domyos-TC proprietary protocol
           if (!connectedProto) {
             try {
               const domyosService = await server.getPrimaryService(DOMYOS_SERVICE);
@@ -1210,13 +1833,18 @@
               state.btWriteChar = writeChar;
               state.domyosBuffer = [];
               state.domyosFrameCount = 0;
+              state.lastDomyosFrame = null;
+              state.lastKeyCode = 0;
+              state.writeQueue = Promise.resolve();
+              state.pollInFlight = false;
+              state.displayInFlight = false;
 
               await notifyChar.startNotifications();
               notifyChar.addEventListener('characteristicvaluechanged', handleDomyosNotification);
 
               state.btProtocol = 'DOMYOS';
               connectedProto = true;
-              logBT('Service Domyos-TC (49535343-...) trouvé ! Envoi de la séquence d\'init...');
+              logBT('Service Domyos-TC connecté ! Init propre (bande à l\'arrêt)...');
 
               await initDomyosSequence(writeChar);
             } catch (domyosErr) {
@@ -1225,17 +1853,16 @@
           }
 
           if (!connectedProto) {
-            showToast('Aucun service FTMS ni Domyos-TC trouvé sur cet appareil.');
-            logBT('ERREUR: Ni FTMS ni Domyos-TC disponible. Vérifie que c\'est le bon appareil.');
+            showToast('Aucun service FTMS ni Domyos-TC trouvé.');
             disconnectBT();
             return;
           }
 
           updateBtButtonLabel();
-          showToast(`Connecté à ${device.name || 'appareil'} (${state.btProtocol}) !`);
+          showToast(`Connecté (${state.btProtocol}) ! Boutons T520 prêts.`);
         } catch (err) {
           if (err && err.name === 'NotFoundError') {
-            logBT('Sélection annulée par l\'utilisateur.');
+            logBT('Sélection annulée.');
           } else {
             logBT(`Erreur Bluetooth : ${err.message || err}`);
             showToast(`Erreur BT : ${err.message || err}`);
@@ -1243,94 +1870,95 @@
         }
       }
 
-      async function writeDomyosPacket(char, packet) {
-        try {
-          if (char.properties && char.properties.writeWithoutResponse) {
-            await char.writeValueWithoutResponse(packet);
-          } else {
-            await char.writeValue(packet);
-          }
-        } catch (e) {
-          try {
-            await char.writeValue(packet);
-          } catch (e2) {
-            logBT(`Erreur écriture Domyos : ${e2.message}`);
-          }
-        }
-      }
-
       async function initDomyosSequence(writeChar) {
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        await writeDomyosPacket(writeChar, DOMYOS_INIT_1);
-        logBT(`TX init 1: ${toHex(DOMYOS_INIT_1)}`);
-        await sleep(180);
+        const initPackets = [
+          DOMYOS_INIT_1,
+          DOMYOS_INIT_2,
+          DOMYOS_INIT_A3,
+          DOMYOS_INIT_A4,
+          DOMYOS_INIT_A5,
+          DOMYOS_INIT_AB,
+          DOMYOS_INIT_C4
+        ];
 
-        await writeDomyosPacket(writeChar, DOMYOS_INIT_2);
-        logBT(`TX init 2: ${toHex(DOMYOS_INIT_2)}`);
-        await sleep(180);
+        await enqueueDomyosWrite(async () => {
+          for (const pkt of initPackets) {
+            await writeBleChunk(writeChar, pkt);
+            logBT(`TX init : ${toHex(pkt)}`);
+            await sleep(100);
+          }
+          // QZ "power on bt word/icon" display frames (f0 cb, display only, does not move the belt)
+          const lcdInit = [
+            [0xf0, 0xcb, 0x02, 0x00, 0x08, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01, 0x00,
+             0x00, 0x01, 0xff, 0xff, 0xff, 0xff, 0xb6],
+            [0xf0, 0xcb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01, 0x00, 0x14, 0x01, 0xff, 0xff,
+             0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xbd]
+          ];
+          for (const arr of lcdInit) {
+            const pkt = new Uint8Array(arr);
+            logBT(`TX init LCD : ${toHex(pkt)}`);
+            await writeBleChunk(writeChar, pkt.slice(0, 20));
+            await sleep(40);
+            await writeBleChunk(writeChar, pkt.slice(20));
+            await sleep(100);
+          }
+        });
 
-        await writeDomyosPacket(writeChar, DOMYOS_INIT_START);
-        logBT(`TX init start: ${toHex(DOMYOS_INIT_START)}`);
-        await sleep(180);
+        if (state.domyosDisplayEnabled) {
+          sendDomyosDisplayNow(true);
+        }
 
-        // Start polling loop every 400ms
+        // Fast 350 ms status polling for responsive physical buttons
         clearInterval(state.domyosPollTimer);
-        let pollingBusy = false;
-        state.domyosPollTimer = setInterval(async () => {
+        state.domyosPollTimer = setInterval(() => {
           if (!state.btDevice || !state.btDevice.gatt.connected || !state.btWriteChar) {
             clearInterval(state.domyosPollTimer);
             return;
           }
-          if (pollingBusy) return;
-          pollingBusy = true;
-          try {
-            await writeDomyosPacket(state.btWriteChar, DOMYOS_POLL);
-          } finally {
-            pollingBusy = false;
+          if (state.pollInFlight || (Date.now() - state.lastCommandTs) < 250) return;
+          state.pollInFlight = true;
+          enqueueDomyosWrite(async () => {
+            await writeBleChunk(state.btWriteChar, DOMYOS_POLL);
+          }).finally(() => {
+            state.pollInFlight = false;
+          });
+        }, 350);
+
+        // 1000 ms console LCD refresh
+        clearInterval(state.domyosDisplayTimer);
+        state.domyosDisplayTimer = setInterval(() => {
+          if (!state.btDevice || !state.btDevice.gatt.connected || !state.btWriteChar) {
+            clearInterval(state.domyosDisplayTimer);
+            return;
           }
-        }, 400);
-        logBT('Polling Domyos-TC (f0 ac 9c) démarré toutes les 400 ms.');
+          if (!state.domyosDisplayEnabled || (Date.now() - state.lastCommandTs) < 250) return;
+          sendDomyosDisplayNow(false);
+        }, 1000);
+
+        logBT('Prêt (v9) ! Boutons T520 actifs (Vit 0x08/09, Inc 0x0c/0d, Start 0x06, Stop 0x07).');
       }
 
       function handleDomyosNotification(event) {
         const dv = event.target.value;
         const chunk = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
 
-        for (let i = 0; i < chunk.length; i++) {
-          state.domyosBuffer.push(chunk[i]);
-        }
+        for (let i = 0; i < chunk.length; i++) state.domyosBuffer.push(chunk[i]);
+        if (state.domyosBuffer.length > 128) state.domyosBuffer = state.domyosBuffer.slice(-64);
 
-        // Prevent unbounded buffer growth
-        if (state.domyosBuffer.length > 128) {
-          state.domyosBuffer = state.domyosBuffer.slice(-64);
-        }
-
-        // Parse complete 26-byte status frames starting with 0xf0 0xbc
         while (state.domyosBuffer.length >= 26) {
           const startIdx = state.domyosBuffer.findIndex(
             (b, idx) => b === 0xf0 && state.domyosBuffer[idx + 1] === 0xbc
           );
 
           if (startIdx === -1) {
-            // Keep last byte in case it's 0xf0 waiting for 0xbc
-            if (state.domyosBuffer[state.domyosBuffer.length - 1] === 0xf0) {
-              state.domyosBuffer = [0xf0];
-            } else {
-              state.domyosBuffer = [];
-            }
+            state.domyosBuffer = state.domyosBuffer[state.domyosBuffer.length - 1] === 0xf0 ? [0xf0] : [];
             break;
           }
 
-          if (startIdx > 0) {
-            state.domyosBuffer.splice(0, startIdx);
-          }
-
-          if (state.domyosBuffer.length < 26) {
-            break;
-          }
+          if (startIdx > 0) state.domyosBuffer.splice(0, startIdx);
+          if (state.domyosBuffer.length < 26) break;
 
           const frame = state.domyosBuffer.slice(0, 26);
-          // Verify Domyos checksum (sum of bytes 0..24 mod 256 == byte 25)
           let sum = 0;
           for (let i = 0; i < 25; i++) sum = (sum + frame[i]) & 0xff;
 
@@ -1338,7 +1966,6 @@
             state.domyosBuffer.splice(0, 26);
             parseDomyosStatusFrame(frame);
           } else {
-            // Bad sync, skip 1 byte and resync
             state.domyosBuffer.shift();
           }
         }
@@ -1347,121 +1974,159 @@
       function parseDomyosStatusFrame(f) {
         state.domyosFrameCount += 1;
 
-        // Speed: bytes 6..7 in 0.1 km/h (e.g., 0x00 0x55 = 85 -> 8.5 km/h)
         const rawSpeed = (f[6] << 8) | f[7];
         const speedKmh = rawSpeed / 10.0;
 
-        // Incline: bytes 2..3 (Domyos encodes either 1000 + incline*10, or raw incline*10)
-        const rawInc = (f[2] << 8) | f[3];
+        const rawInc45 = (f[4] << 8) | f[5];
+        const rawInc23 = (f[2] << 8) | f[3];
         let inclinePct = 0;
-        if (rawInc >= 900 && rawInc <= 1500) {
-          inclinePct = (rawInc - 1000) / 10.0;
-        } else if (rawInc <= 250) {
-          inclinePct = rawInc / 10.0;
+
+        // QDomyos-Zwift reads incline from [2..3] as (raw - 1000) / 10
+        if (rawInc23 >= 900 && rawInc23 <= 1500) {
+          inclinePct = Math.max(0, (rawInc23 - 1000) / 10.0);
+        } else if (rawInc45 >= 80 && rawInc45 <= 250) {
+          inclinePct = rawInc45 - 100;
+        } else if (rawInc23 > 0 && rawInc23 <= 250) {
+          inclinePct = rawInc23 / 10.0;
         }
+
+        // f[24] stays 0x01 at rest on the T520, only the measured speed is reliable
+        const beltRunningNow = speedKmh >= 0.5;
+        const recentlyCommanded = (Date.now() - state.lastCommandTs) < 2500;
 
         if (speedKmh >= 0 && speedKmh <= 30) {
           state.speedKmh = speedKmh;
+          if (!recentlyCommanded) {
+            state.beltActive = beltRunningNow;
+            if (beltRunningNow && speedKmh >= 0.5) {
+              state.targetSpeedKmh = speedKmh;
+            }
+          }
         }
         if (inclinePct >= -5 && inclinePct <= 25) {
           state.inclinePct = inclinePct;
+          if (!recentlyCommanded) state.targetInclinePct = inclinePct;
         }
 
-        // Auto-start timer when treadmill belt starts moving
+        // f[18] = heart rate measured by the treadmill itself (QDomyos-Zwift), used only without a BLE strap
+        const machineHr = f[18];
+        if (Date.now() - (state.hrLastBleTs || 0) > 5000) {
+          state.heartRateBpm = (machineHr >= 30 && machineHr <= 230) ? machineHr : 0;
+        }
+
         if (state.speedKmh >= 0.5 && !state.running) {
-          toggleStartPause();
+          state.running = true;
+          if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+          el.btnStartPause.textContent = '⏸ Pause';
+        } else if (!beltRunningNow && !recentlyCommanded && state.running) {
+          state.running = false;
+          el.btnStartPause.textContent = '▶ Démarrer';
         }
 
-        // Log first 3 frames and then every 25th frame for diagnostics
-        if (state.domyosFrameCount <= 3 || state.domyosFrameCount % 25 === 0) {
-          logBT(`RX #${state.domyosFrameCount} [vit=${state.speedKmh.toFixed(1)} km/h, inc=${state.inclinePct.toFixed(1)}%] : ${toHex(f)}`);
+        // Physical button rising edge detection on byte 22
+        const keyCode = f[22];
+        if (keyCode !== 0 && keyCode !== state.lastKeyCode) {
+          handlePhysicalKey(keyCode);
+        }
+        state.lastKeyCode = keyCode;
+
+        const delta = diffFrames(state.lastDomyosFrame, f);
+        if (state.domyosFrameCount <= 1 || delta) {
+          const deltaTag = delta ? ` | ${delta}` : ` | brut : ${toHex(f)}`;
+          logBT(`RX #${state.domyosFrameCount} [vit=${state.speedKmh.toFixed(1)}, inc=${state.inclinePct.toFixed(0)}%]${deltaTag}`);
+          state.lastDomyosFrame = f.slice();
         }
 
         renderMetrics();
       }
 
-      // Standard FTMS Treadmill parser (0x2ACD)
       function handleFtmsTreadmill(event) {
         const dv = event.target.value;
         if (dv.byteLength < 4) return;
         const flags = dv.getUint16(0, true);
         let offset = 2;
 
-        // Bit 0 = 0 => Instantaneous Speed present (uint16, 0.01 km/h)
         if ((flags & 0x01) === 0 && offset + 2 <= dv.byteLength) {
           state.speedKmh = dv.getUint16(offset, true) / 100;
           offset += 2;
         }
-        // Bit 1 => Average Speed
         if ((flags & 0x02) !== 0) offset += 2;
-        // Bit 2 => Total Distance (uint24, meters)
-        if ((flags & 0x04) !== 0 && offset + 3 <= dv.byteLength) {
-          offset += 3;
-        }
-        // Bit 3 => Inclination (sint16, 0.1%) & Ramp Angle (sint16, 0.1 deg)
+        if ((flags & 0x04) !== 0 && offset + 3 <= dv.byteLength) offset += 3;
         if ((flags & 0x08) !== 0 && offset + 4 <= dv.byteLength) {
           state.inclinePct = dv.getInt16(offset, true) / 10;
           offset += 4;
         }
 
         if (state.speedKmh >= 0.5 && !state.running) {
-          toggleStartPause();
+          state.running = true;
+          if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+          el.btnStartPause.textContent = '⏸ Pause';
         }
         renderMetrics();
       }
 
-      // Standard FTMS Rower parser (0x2AD1)
       function handleFtmsRower(event) {
         const dv = event.target.value;
         if (dv.byteLength < 4) return;
         const flags = dv.getUint16(0, true);
         let offset = 2;
 
-        // Bit 0 = 0 => Stroke Rate (uint8, 0.5 spm) & Stroke Count (uint16)
         if ((flags & 0x01) === 0 && offset + 3 <= dv.byteLength) {
           state.spm = dv.getUint8(offset) / 2;
           state.strokes = dv.getUint16(offset + 1, true);
           offset += 3;
         }
-        // Bit 1 => Average Stroke Rate
         if ((flags & 0x02) !== 0) offset += 1;
-        // Bit 2 => Total Distance (uint24)
         if ((flags & 0x04) !== 0) offset += 3;
-        // Bit 3 => Instantaneous Pace (uint16, seconds/500m)
         if ((flags & 0x08) !== 0 && offset + 2 <= dv.byteLength) {
           state.pace500Sec = dv.getUint16(offset, true);
           offset += 2;
         }
-        // Bit 4 => Average Pace
         if ((flags & 0x10) !== 0) offset += 2;
-        // Bit 5 => Instantaneous Power (sint16, watts)
         if ((flags & 0x20) !== 0 && offset + 2 <= dv.byteLength) {
           state.watts = Math.max(0, dv.getInt16(offset, true));
           offset += 2;
         }
 
         if ((state.watts > 5 || state.spm > 5) && !state.running) {
-          toggleStartPause();
+          state.running = true;
+          if (!state.startTimeIso) state.startTimeIso = new Date().toISOString();
+          el.btnStartPause.textContent = '⏸ Pause';
         }
         renderMetrics();
       }
 
       function onDisconnected() {
         clearInterval(state.domyosPollTimer);
+        clearInterval(state.domyosDisplayTimer);
         state.btProtocol = null;
         state.btNotifyChar = null;
         state.btWriteChar = null;
+        state.beltActive = false;
+        state.pollInFlight = false;
+        state.displayInFlight = false;
         updateBtButtonLabel();
         logBT('Appareil Bluetooth déconnecté.');
         showToast('Appareil Bluetooth déconnecté.');
       }
 
-      function disconnectBT() {
+      async function disconnectBT() {
         clearInterval(state.domyosPollTimer);
+        clearInterval(state.domyosDisplayTimer);
+        if (state.btProtocol === 'DOMYOS' && state.btWriteChar && state.btDevice?.gatt?.connected) {
+          try {
+            await enqueueDomyosWrite(async () => {
+              await writeBleChunk(state.btWriteChar, DOMYOS_UNLOCK_CONSOLE);
+            });
+          } catch (_) {}
+        }
         if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
           state.btDevice.gatt.disconnect();
         }
         state.btProtocol = null;
+        state.beltActive = false;
+        state.pollInFlight = false;
+        state.displayInFlight = false;
         updateBtButtonLabel();
       }
 
@@ -1502,6 +2167,7 @@
             <Time>${tp.time}</Time>
             <AltitudeMeters>${tp.altitudeMeters.toFixed(2)}</AltitudeMeters>
             <DistanceMeters>${tp.distanceMeters.toFixed(2)}</DistanceMeters>
+            ${tp.heartRate > 0 ? `<HeartRateBpm><Value>${Math.round(tp.heartRate)}</Value></HeartRateBpm>` : ''}
             ${cadXml}
             ${extXml}
           </Trackpoint>`;
@@ -1521,7 +2187,7 @@
         <Track>${tpXml}
         </Track>
       </Lap>
-      <Notes>Enregistré avec Cardio HUD (${state.mode === 'treadmill' ? 'Tapis' : 'Rameur'}${state.btProtocol ? ' - ' + state.btProtocol : ''})</Notes>
+      <Notes>Enregistré avec Cardio HUD v9 (${state.mode === 'treadmill' ? 'Tapis' : 'Rameur'}${state.btProtocol ? ' - ' + state.btProtocol : ''})</Notes>
     </Activity>
   </Activities>
 </TrainingCenterDatabase>`;
@@ -1598,20 +2264,126 @@
       });
 
       el.btnBtAll.addEventListener('click', () => {
-        if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) {
-          disconnectBT();
-        }
+        if (state.btDevice && state.btDevice.gatt && state.btDevice.gatt.connected) disconnectBT();
         connectBluetooth(true);
+      });
+
+      // ============================================================
+      // HEART RATE — standard BLE Heart Rate service (0x180D / 0x2A37)
+      // ============================================================
+      const hrBtn = document.getElementById('btn-hr');
+      const hrLabel = document.getElementById('hr-label');
+      let hrDevice = null;
+      state.hrLastBleTs = 0;
+
+      function parseHeartRateMeasurement(dv) {
+        const flags = dv.getUint8(0);
+        return (flags & 0x01) ? dv.getUint16(1, true) : dv.getUint8(1);
+      }
+
+      function setHrUi(connected) {
+        hrBtn.classList.toggle('connected', connected);
+        hrLabel.textContent = connected ? `❤ ${hrDevice && hrDevice.name ? hrDevice.name : 'Cardio'}` : '❤ Cardio (BT)';
+      }
+
+      async function connectHeartRate() {
+        if (!navigator.bluetooth) { showToast('Web Bluetooth indisponible (utilise Chrome/Edge).'); return; }
+        try {
+          logBT('Recherche capteur cardio (Heart Rate 0x180D)...');
+          hrDevice = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+          hrDevice.addEventListener('gattserverdisconnected', () => {
+            logBT('Capteur cardio déconnecté.');
+            state.heartRateBpm = 0;
+            setHrUi(false);
+            renderMetrics();
+          });
+          const server = await hrDevice.gatt.connect();
+          const svc = await server.getPrimaryService('heart_rate');
+          const ch = await svc.getCharacteristic('heart_rate_measurement');
+          ch.addEventListener('characteristicvaluechanged', ev => {
+            const bpm = parseHeartRateMeasurement(ev.target.value);
+            if (bpm > 0) {
+              state.heartRateBpm = bpm;
+              state.hrLastBleTs = Date.now();
+              renderMetrics();
+            }
+          });
+          await ch.startNotifications();
+          setHrUi(true);
+          logBT(`Capteur cardio connecté : ${hrDevice.name || 'sans nom'}`);
+          showToast('Cardio connecté !');
+        } catch (e) {
+          logBT(`Échec cardio : ${e.message || e}`);
+          setHrUi(false);
+        }
+      }
+
+      hrBtn.addEventListener('click', () => {
+        if (hrDevice && hrDevice.gatt && hrDevice.gatt.connected) hrDevice.gatt.disconnect();
+        else connectHeartRate();
       });
 
       el.btnDebug.addEventListener('click', () => el.debugPanel.classList.toggle('open'));
       el.btnDebugClose.addEventListener('click', () => el.debugPanel.classList.remove('open'));
       el.btnDebugClear.addEventListener('click', () => { el.debugLog.textContent = ''; });
 
-      // Manual steppers
+      el.btnToggleDisplay.addEventListener('click', () => {
+        state.domyosDisplayEnabled = !state.domyosDisplayEnabled;
+        el.btnToggleDisplay.textContent = `Écran tapis (f0 cb) : ${state.domyosDisplayEnabled ? 'ON' : 'OFF'}`;
+        el.btnToggleDisplay.classList.toggle('btn-ok', state.domyosDisplayEnabled);
+      });
+
+      el.btnTogglePhys.addEventListener('click', () => {
+        state.physicalButtonsEnabled = !state.physicalButtonsEnabled;
+        el.btnTogglePhys.textContent = `Boutons physiques : ${state.physicalButtonsEnabled ? 'ON' : 'OFF'}`;
+        el.btnTogglePhys.classList.toggle('btn-ok', state.physicalButtonsEnabled);
+      });
+
+      el.btnResetKeymap.addEventListener('click', () => {
+        state.keymap = { ...DEFAULT_KEYMAP };
+        state.learningAction = null;
+        saveKeymap();
+        showToast('Mapping T520 rétabli par défaut.');
+      });
+
+      // Incline format selector
+      el.inclineModeSelect.value = state.inclineMode;
+      el.inclineModeSelect.addEventListener('change', () => {
+        state.inclineMode = el.inclineModeSelect.value;
+        try {
+          localStorage.setItem(INCLINE_MODE_STORAGE_KEY, state.inclineMode);
+        } catch (_) {}
+        logBT(`Format inclinaison changé : ${state.inclineMode}`);
+        showToast('Format inclinaison enregistré.');
+      });
+
+      el.btnTestInc.addEventListener('click', () => {
+        if (state.btProtocol !== 'DOMYOS') {
+          showToast('Connecte d\'abord ton tapis Domyos.');
+          return;
+        }
+        domyosSetIncline(3);
+        showToast(`Test inclinaison 3% envoyé (${state.inclineMode})`);
+      });
+
+      document.querySelectorAll('[data-learn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.learn;
+          state.learningAction = state.learningAction === action ? null : action;
+          renderKeymapUI();
+          if (state.learningAction) {
+            showToast('Appuie maintenant sur le bouton physique de ton tapis...');
+          }
+        });
+      });
+
+      // Speed / Watts steppers
       el.step1Minus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
-          state.speedKmh = Math.max(0, +(state.speedKmh - 0.5).toFixed(1));
+          const base = state.btProtocol === 'DOMYOS' ? (state.targetSpeedKmh || state.speedKmh) : state.speedKmh;
+          const next = Math.max(0, +(base - 0.5).toFixed(1));
+          if (state.btProtocol === 'DOMYOS') domyosSetSpeed(next);
+          else state.speedKmh = next;
         } else {
           state.watts = Math.max(0, state.watts - 10);
         }
@@ -1620,16 +2392,23 @@
 
       el.step1Plus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
-          state.speedKmh = Math.min(25, +(state.speedKmh + 0.5).toFixed(1));
+          const base = state.btProtocol === 'DOMYOS' ? (state.targetSpeedKmh || state.speedKmh) : state.speedKmh;
+          const next = base < 1.0 ? 1.0 : Math.min(18, +(base + 0.5).toFixed(1));
+          if (state.btProtocol === 'DOMYOS') domyosSetSpeed(next);
+          else state.speedKmh = next;
         } else {
           state.watts = Math.min(800, state.watts + 10);
         }
         renderMetrics();
       });
 
+      // Incline / SPM steppers
       el.step2Minus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
-          state.inclinePct = Math.max(0, +(state.inclinePct - 0.5).toFixed(1));
+          const base = state.btProtocol === 'DOMYOS' ? state.targetInclinePct : state.inclinePct;
+          const next = Math.max(0, +(base - 1).toFixed(1));
+          if (state.btProtocol === 'DOMYOS') domyosSetIncline(next);
+          else state.inclinePct = next;
         } else {
           state.spm = Math.max(0, state.spm - 1);
         }
@@ -1638,7 +2417,10 @@
 
       el.step2Plus.addEventListener('click', () => {
         if (state.mode === 'treadmill') {
-          state.inclinePct = Math.min(20, +(state.inclinePct + 0.5).toFixed(1));
+          const base = state.btProtocol === 'DOMYOS' ? state.targetInclinePct : state.inclinePct;
+          const next = Math.min(12, +(base + 1).toFixed(1));
+          if (state.btProtocol === 'DOMYOS') domyosSetIncline(next);
+          else state.inclinePct = next;
         } else {
           state.spm = Math.min(50, state.spm + 1);
         }
@@ -1646,12 +2428,22 @@
       });
 
       el.btnStartPause.addEventListener('click', toggleStartPause);
+      el.btnStopTape.addEventListener('click', () => {
+        if (state.btProtocol === 'DOMYOS') {
+          domyosStopTape();
+        } else {
+          state.running = false;
+          state.speedKmh = 0;
+          el.btnStartPause.textContent = '▶ Démarrer';
+          renderMetrics();
+        }
+      });
       el.btnReset.addEventListener('click', () => resetSession(false));
       el.btnExport.addEventListener('click', exportTCX);
 
-      // Initial render
       buildMetricsDOM();
       populatePresets();
+      renderKeymapUI();
       renderMetrics();
     })();
   </script>
